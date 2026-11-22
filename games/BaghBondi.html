@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2a1a0a">
+<title>বাঘ বন্দি • Bagh Bondi</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;width:100%;overflow:hidden;background:radial-gradient(circle at 50% 0%,#3a2a1a 0%,#1a0f05 70%);color:#e8d8b8;font-family:system-ui,-apple-system,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh;padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:6px}
+#header{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:linear-gradient(180deg,rgba(80,50,25,.7),rgba(40,25,12,.5));border:1px solid rgba(200,150,90,.3);border-radius:10px;min-height:52px;gap:8px}
+#turnInfo{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;flex-wrap:wrap}
+#turnDot{width:14px;height:14px;border-radius:50%;background:#ff8c42;border:2px solid #6a4020;flex-shrink:0}
+#statusMsg{font-size:11px;opacity:.75;margin-top:2px}
+#counts{display:flex;gap:6px;font-size:11px;font-weight:700;white-space:nowrap;flex-wrap:wrap;justify-content:flex-end}
+.count-badge{display:flex;align-items:center;gap:3px;padding:3px 7px;background:rgba(0,0,0,.35);border-radius:8px;border:1px solid rgba(255,255,255,.1)}
+#boardWrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
+#board{display:block;border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,.8),0 0 0 3px rgba(100,60,25,.6),0 0 0 10px rgba(30,15,5,.7);touch-action:none}
+#footer{display:flex;flex-direction:column;gap:5px}
+#message{padding:7px 10px;background:rgba(40,25,12,.6);border:1px solid rgba(200,150,90,.3);border-radius:8px;text-align:center;font-size:12px;font-weight:700;min-height:34px;display:flex;align-items:center;justify-content:center}
+#message.good{color:#90e090;border-color:rgba(100,220,100,.5)}#message.bad{color:#ff8080;border-color:rgba(255,100,100,.5)}#message.info{color:#ffdd88}
+#buttons{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.btn{padding:9px 3px;border:1px solid rgba(200,150,90,.35);border-radius:9px;background:linear-gradient(180deg,rgba(100,65,35,.9),rgba(55,35,18,.9));color:#f0e0c0;font-family:inherit;font-size:10px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.btn:active{transform:scale(.94)}.btn:disabled{opacity:.35}.btn .ic{font-size:16px;line-height:1}
+.overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,5,2,.92);backdrop-filter:blur(6px);overflow-y:auto}
+.overlay.hidden{display:none}
+.panel{width:100%;max-width:400px;background:linear-gradient(170deg,#4a3018,#1a0f05);border:1px solid rgba(200,160,100,.35);border-radius:20px;padding:22px 18px;box-shadow:0 20px 60px rgba(0,0,0,.85);text-align:center;max-height:94vh;overflow-y:auto}
+.panel h1{font-size:32px;margin:0 0 4px;background:linear-gradient(180deg,#ffcc80,#c06020);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:2px;font-weight:800}
+.panel .sub{font-size:11px;opacity:.55;margin-bottom:12px;letter-spacing:1px}
+.dev{display:inline-block;background:#fff;color:#111;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:800;margin:6px 0 12px}.dev span{color:#1877f2}
+.opt-group{margin-bottom:12px;text-align:left}.opt-label{font-size:10px;opacity:.6;margin-bottom:5px;letter-spacing:1px;text-transform:uppercase}
+.opt-row{display:flex;gap:6px}.opt{flex:1;padding:10px 6px;border:1.5px solid rgba(180,140,80,.35);border-radius:10px;background:rgba(255,255,255,.04);color:#c0b090;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.opt.active{background:linear-gradient(180deg,#d09050,#805020);border-color:#e0b060;color:#fff}
+.start-btn{width:100%;margin-top:10px;padding:14px;border:none;border-radius:13px;background:linear-gradient(180deg,#e08a40,#8a4010);color:#fff;font-family:inherit;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #3a1a05}
+.start-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #3a1a05}
+.start-btn.blue{background:linear-gradient(180deg,#40c4ff,#1565c0);box-shadow:0 4px 0 #0d47a1}.start-btn.purple{background:linear-gradient(180deg,#e040fb,#6a1b9a);box-shadow:0 4px 0 #4a148c}.start-btn.ghost{background:rgba(255,255,255,.12);box-shadow:none;border:1px solid rgba(255,255,255,.3)}
+.over-title{font-size:26px;font-weight:800;margin-bottom:8px}.over-title.win{color:#90e090}.over-title.lose{color:#ff7070}.over-title.draw{color:#d0b060}
+.over-sub{font-size:13px;opacity:.75;margin-bottom:16px;line-height:1.5}
+.rule-text{font-size:12px;line-height:1.7;opacity:.85;text-align:left;margin:8px 0 12px;padding:10px 12px;background:rgba(0,0,0,.3);border-radius:10px;border-left:3px solid #e08a40}
+.levels-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;width:100%;margin:12px 0}
+.lvl{border-radius:16px;padding:14px 10px;color:#fff;text-align:left;cursor:pointer;border:2px solid rgba(255,255,255,.25);min-height:108px}
+.lvl.locked{filter:grayscale(1);opacity:.65}.lvl b{font-size:14px;display:block}.lvl span{font-size:11px;opacity:.9;line-height:1.35;display:block;margin-top:4px}.lvl .stars{font-size:15px;letter-spacing:2px;margin-top:6px}
+.toggle{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.1);border-radius:12px;padding:12px 14px;margin:8px 0;color:#fff;text-align:left}
+.toggle button{border:0;padding:8px 14px;border-radius:999px;font-weight:800;cursor:pointer;background:#22c55e;color:#fff;white-space:nowrap}
+.toggle button.off{background:#666}
+.badge{display:inline-block;background:#ffd600;color:#111;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:900;margin:2px}
+#thinking{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:10px 22px;background:rgba(30,15,5,.92);border:1px solid rgba(200,160,100,.5);border-radius:12px;color:#ffcc80;font-size:13px;font-weight:700;display:none;z-index:20}
+#thinking.show{display:block;animation:pulse 1s infinite}@keyframes pulse{0%,100%{opacity:.7}50%{opacity:1}}
+.stars-big{font-size:38px;letter-spacing:6px;margin:8px 0}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <div><div id="turnInfo"><span id="turnDot"></span><span id="turnText">ছাগলের পালা</span></div><div id="statusMsg">নতুন খেলা শুরু করুন</div></div>
+    <div id="counts"><div class="count-badge" id="tigersCount">🐅 4</div><div class="count-badge" id="goatsCount">🐐 16</div><div class="count-badge" id="moveCount">♟️ 0</div></div>
+  </div>
+  <div id="boardWrap"><canvas id="board"></canvas><div id="thinking">🤖 কম্পিউটার ভাবছে...</div></div>
+  <div id="footer"><div id="message">বাঘ বন্দি — ছাগলদের দিয়ে বাঘ আটকাও!</div>
+    <div id="buttons">
+      <button class="btn" id="btnUndo"><span class="ic">↶</span>আনডু</button>
+      <button class="btn" id="btnHint"><span class="ic">💡</span>হিন্ট</button>
+      <button class="btn" id="btnRules"><span class="ic">📖</span>নিয়ম</button>
+      <button class="btn" id="btnNew"><span class="ic">🔄</span>আবার</button>
+      <button class="btn" id="btnMenu"><span class="ic">☰</span>মেনু</button>
+    </div>
+  </div>
+</div>
+
+<div id="splash" class="overlay"><div class="panel" style="background:radial-gradient(circle at 50% 0%,#6a3a10,#1a0f05 70%)">
+  <div style="font-size:52px">🐅🐐♟️</div><h1>বাঘ বন্দি</h1><div class="sub">— BAGH BONDI • কৌশলের খেলা —</div>
+  <div class="dev">Developed by <span>facebook.com/azmilon</span></div>
+  <p style="font-size:13px;line-height:1.6;opacity:.9">১০টি স্টেজ • চেইন ক্যাপচার • ডাবল ছাগল<br>৪ বাঘ বনাম ছাগল — বাঘকে আটকাও!</p>
+  <div><span class="badge">🎮 মোবাইল + PC</span><span class="badge">🎵 Web Audio</span><span class="badge">💾 অটো-সেভ</span></div>
+  <button class="start-btn" id="splashBtn">▶️ মেনুতে যাও</button>
+</div></div>
+
+<div id="menu" class="overlay hidden"><div class="panel">
+  <h1>বাঘ বন্দি</h1><div class="sub">— BAGH BONDI —</div><div class="dev">Developed by <span>facebook.com/azmilon</span></div>
+  <div style="display:flex;justify-content:space-between;color:#fff;font-size:12px"><span>⭐ স্টার: <b id="menuStars">0</b>/30</span><span>🔓 স্টেজ: <b id="menuUnlock">1</b>/10</span><span>🏆 জয়: <b id="menuWins">0</b></span></div>
+  <button class="start-btn" id="menuPlayBtn">▶️ ক্যারিয়ার খেলুন — PLAY</button>
+  <div style="display:flex;gap:8px"><button class="start-btn blue" style="flex:1" id="menuLevelsBtn">🗺️ স্টেজ</button><button class="start-btn purple" style="flex:1" id="menuFreeBtn">♾️ ফ্রি খেলা</button></div>
+  <div style="display:flex;gap:8px"><button class="start-btn" style="flex:1;background:linear-gradient(180deg,#ffab00,#e65100);box-shadow:0 4px 0 #8a2d00" id="menuHowtoBtn">📖 নিয়ম</button><button class="start-btn" style="flex:1;background:linear-gradient(180deg,#ef4444,#b91c1c);box-shadow:0 4px 0 #7f1d1d" id="menuSettingsBtn">⚙️ সেটিংস</button></div>
+  <button class="start-btn ghost" id="menuResetBtn">🔄 প্রগ্রেস রিসেট</button>
+  <p style="color:#aab;font-size:11px;margin-top:8px">প্রগ্রেস অটো-সেভ হয় • facebook.com/azmilon</p>
+</div></div>
+
+<div id="levels" class="overlay hidden"><div class="panel" style="max-width:520px"><h1 style="font-size:24px">🗺️ স্টেজ সিলেক্ট</h1><p style="font-size:12px;opacity:.8">একটা স্টেজ জিতলে পরেরটা আনলক হবে</p><div class="levels-grid" id="levelsGrid"></div><button class="start-btn ghost" data-nav="menu">⬅️ মেনু</button></div></div>
+
+<div id="freeplay" class="overlay hidden"><div class="panel"><h1 style="font-size:24px">♾️ ফ্রি খেলা</h1>
+  <div class="opt-group"><div class="opt-label">আপনি কে?</div><div class="opt-row"><button class="opt active" data-role="goats">🐐 ছাগল</button><button class="opt" data-role="tigers">🐅 বাঘ</button></div></div>
+  <div class="opt-group"><div class="opt-label">প্রতিপক্ষ</div><div class="opt-row"><button class="opt active" data-mode="ai">🤖 কম্পিউটার</button><button class="opt" data-mode="human">👥 ২ জন</button></div></div>
+  <div class="opt-group" id="freeDiffGroup"><div class="opt-label">কঠিনতা</div><div class="opt-row"><button class="opt" data-diff="easy">সহজ</button><button class="opt active" data-diff="medium">মাঝারি</button><button class="opt" data-diff="hard">কঠিন</button></div></div>
+  <button class="start-btn" id="freeStartBtn">খেলা শুরু করুন</button><button class="start-btn ghost" data-nav="menu">⬅️ মেনু</button>
+</div></div>
+
+<div id="settings" class="overlay hidden"><div class="panel"><h1 style="font-size:24px">⚙️ সেটিংস</h1>
+  <div class="toggle"><span>🔊 সাউন্ড এফেক্ট</span><button id="sfxToggle">ON</button></div>
+  <div class="toggle"><span>🎵 ব্যাকগ্রাউন্ড মিউজিক</span><button id="musicToggle">ON</button></div>
+  <div class="toggle"><span>📳 ভাইব্রেশন</span><button id="vibToggle">ON</button></div>
+  <div class="toggle"><span>⚠️ বিপদে থাকা ছাগল দেখাও</span><button id="dangerToggle">ON</button></div>
+  <div class="toggle"><span>🎨 বোর্ডের রং</span><button id="themeBtn">🟤 কাঠ</button></div>
+  <button class="start-btn blue" data-nav="menu">✅ সংরক্ষণ ও মেনু</button>
+</div></div>
+
+<div id="rules" class="overlay hidden"><div class="panel"><h1 style="font-size:24px">📖 নিয়ম</h1><div class="rule-text">
+<b>🎯 লক্ষ্য:</b><br>• <b>ছাগল:</b> ৪টি বাঘকে এমনভাবে ঘিরে ফেলো যাতে বাঘের আর কোনো চাল না থাকে।<br>• <b>বাঘ:</b> নির্দিষ্ট সংখ্যক ছাগল খেয়ে ফেলো (সাধারণত ৫টি)।<br><br>
+<b>🎮 চাল:</b><br>• ছাগল প্রথমে খালি ঘরে <b>একটা করে ছাগল রাখে</b>। সব ছাগল রাখা শেষ হলে ছাগল এক ঘর করে চলে।<br>• <b>ছাগল + বাঘ দুজনেই এখন সব দিকে চলতে পারে</b> — সোজা + কোণাকুণি, বোর্ডে আঁকা লাইন ধরে। আগের কোডে ছাগল শুধু সোজা চলত, বোর্ডে আঁকা কোণাকুণি লাইন ব্যবহার করতে পারত না — এটা ভুল ছিল, ঠিক করা হয়েছে।<br>• বাঘ এক ঘর যেতে পারে, অথবা ছাগলকে <b>লাফিয়ে খেতে পারে</b> (মাঝে ছাগল + পেছনের ঘর খালি থাকলে)।<br><br>
+<b>✨ নতুন নিয়ম (স্টেজে):</b><br>• <b>⛓️ চেইন ক্যাপচার:</b> বাঘ এক চালে একটার পর একটা ছাগল খেতে পারে — খাওয়ার পর আবার খাওয়ার সুযোগ থাকলে চাল শেষ হবে না।<br>• <b>🐐🐐 ডাবল ছাগল:</b> কিছু স্টেজে ছাগল এক পালায় ২টা ছাগল রাখতে পারে।<br>• <b>🎯 কেন্দ্রীয় বাঘ:</b> কিছু স্টেজে বাঘ কোণে নয়, মাঝখানে শুরু করে — আটকানো কঠিন।<br><br>
+<b>🏆 জয় / ড্র:</b><br>• বাঘের চাল না থাকলে ছাগল জেতে। বাঘ নির্দিষ্ট সংখ্যক ছাগল খেলে বাঘ জেতে।<br>• ছাগলেরও চাল না থাকলে বাঘ জেতে (আগে গেম আটকে যেত)।<br>• একই অবস্থান ৩ বার এলে বা ২০০ চাল পার হলে <b>ড্র</b>।
+</div><button class="start-btn" id="btnCloseRules">বুঝেছি</button></div></div>
+
+<div id="complete" class="overlay hidden"><div class="panel"><h1 style="font-size:26px;color:#90e090">🎉 স্টেজ জিতেছো!</h1><div class="stars-big" id="completeStars">⭐⭐⭐</div><p class="over-sub" id="completeStats"></p><button class="start-btn" id="nextBtn">➡️ পরের স্টেজ</button><div style="display:flex;gap:8px"><button class="start-btn blue" style="flex:1" id="replayBtn">🔄 আবার খেলো</button><button class="start-btn ghost" style="flex:1" data-nav="levels">🗺️ স্টেজ</button></div></div></div>
+
+<div id="gameover" class="overlay hidden"><div class="panel"><div class="over-title" id="overTitle">—</div><div class="over-sub" id="overSub">—</div><button class="start-btn" id="btnAgain">🔄 আবার চেষ্টা করো</button><div style="display:flex;gap:8px"><button class="start-btn blue" style="flex:1" data-nav="levels">🗺️ স্টেজ</button><button class="start-btn ghost" style="flex:1" data-nav="menu">🏠 হোম</button></div></div></div>
+
+<div id="winall" class="overlay hidden"><div class="panel"><h1 style="font-size:26px;color:#ffd600">🏆 তুমি বাঘ বন্দি মাস্টার!</h1><p class="over-sub">সব ১০টি স্টেজ জিতেছো!<br>Developed by facebook.com/azmilon</p><div style="font-size:48px">🐅🏆🐐</div><button class="start-btn" data-nav="levels">🗺️ সব স্টেজ আবার খেলো</button><button class="start-btn ghost" data-nav="menu">🏠 মেনু</button></div></div>
+
+<script>
+'use strict';
+
+const canvas=document.getElementById('board'); const ctx=canvas.getContext('2d');
+let W=0,H=0,DPR=1,boardSize=0,sqSize=0,offX=0,offY=0;
+const GRID=5; const TIGER='T', GOAT='G', EMPTY=null;
+const ALL_DIRS=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
+function nodeId(r,c){return r*5+c;} function nodeRC(id){return [Math.floor(id/5),id%5];} function inGrid(r,c){return r>=0&&r<5&&c>=0&&c<5;}
+const STAGES=[
+{id:1,name:"শেখো: ছাগল",en:"Learn Goats",role:"goats",diff:"easy",goatsTotal:16,need:5,start:"corners",chain:false,doublePlace:false,par:42,desc:"🐐 ছাগল হও • Easy AI • বাঘ আটকাও"},
+{id:2,name:"শেখো: বাঘ",en:"Learn Tigers",role:"tigers",diff:"easy",goatsTotal:16,need:5,start:"corners",chain:false,doublePlace:false,par:32,desc:"🐅 বাঘ হও • Easy AI • ৫টা ছাগল খাও"},
+{id:3,name:"ছাগলের চাল",en:"Goat Play",role:"goats",diff:"medium",goatsTotal:16,need:5,start:"corners",chain:false,doublePlace:false,par:42,desc:"🐐 ছাগল • Medium AI"},
+{id:4,name:"বাঘের শিকার",en:"Tiger Hunt",role:"tigers",diff:"medium",goatsTotal:16,need:5,start:"corners",chain:false,doublePlace:false,par:32,desc:"🐅 বাঘ • Medium AI"},
+{id:5,name:"ডাবল ছাগল",en:"Double Goats",role:"goats",diff:"medium",goatsTotal:14,need:5,start:"corners",chain:false,doublePlace:true,par:40,desc:"🐐🐐 এক পালায় ২ ছাগল • ছাগল মাত্র ১৪টা"},
+{id:6,name:"চেইন ক্যাপচার",en:"Chain Capture",role:"tigers",diff:"medium",goatsTotal:16,need:4,start:"corners",chain:true,doublePlace:false,par:30,desc:"⛓️ বাঘ চেইন খেতে পারে • মাত্র ৪টা খেলেই জয়"},
+{id:7,name:"কেন্দ্রীয় বাঘ",en:"Center Tigers",role:"goats",diff:"hard",goatsTotal:16,need:5,start:"center",chain:true,doublePlace:false,par:48,desc:"🎯 বাঘ মাঝখানে শুরু • চেইন খায় • Hard AI"},
+{id:8,name:"কেন্দ্র থেকে শিকার",en:"Center Hunt",role:"tigers",diff:"hard",goatsTotal:16,need:5,start:"center",chain:true,doublePlace:false,par:36,desc:"🐅 বাঘ মাঝখানে • চেইন • Hard AI"},
+{id:9,name:"কম ছাগল, কঠিন",en:"Few Goats",role:"goats",diff:"hard",goatsTotal:12,need:5,start:"corners",chain:true,doublePlace:true,par:46,desc:"🐐 মাত্র ১২ ছাগল • ডাবল + চেইন • Hard"},
+{id:10,name:"ফাইনাল: বাঘ বন্দি",en:"Final",role:"goats",diff:"hard",goatsTotal:12,need:5,start:"center",chain:true,doublePlace:true,par:52,desc:"🏆 সবচেয়ে কঠিন • ১২ ছাগল • কেন্দ্র • চেইন + ডাবল"},
+];
+let currentStage=STAGES[0];
+let save={unlocked:1,stars:{},best:{},wins:0,losses:0,draws:0,settings:{sfx:true,music:true,vib:true,danger:true,theme:"wood"}};
+try{const s=JSON.parse(localStorage.getItem('baghBondiOurBDV1')||'null'); if(s) save={...save,...s,settings:{...save.settings,...(s.settings||{})}};}catch(e){}
+function persist(){try{localStorage.setItem('baghBondiOurBDV1',JSON.stringify(save));}catch(e){}}
+let audioCtx=null,sfxGain=null,musicGain=null,musicTimer=null,musicStep=0;
+function initAudio(){ if(audioCtx){ if(audioCtx.state==='suspended') audioCtx.resume(); return;} try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return;} sfxGain=audioCtx.createGain(); sfxGain.gain.value=0.9; sfxGain.connect(audioCtx.destination); musicGain=audioCtx.createGain(); musicGain.gain.value=0.1; musicGain.connect(audioCtx.destination); }
+function playTone(freq,dur,type,vol,delay){ if(!audioCtx||!save.settings.sfx) return; const now=audioCtx.currentTime+(delay||0); const o=audioCtx.createOscillator(),g=audioCtx.createGain(); o.type=type||'sine'; o.frequency.setValueAtTime(freq,now); g.gain.setValueAtTime(vol||0.08,now); g.gain.exponentialRampToValueAtTime(0.0008,now+dur); o.connect(g); g.connect(sfxGain); o.start(now); o.stop(now+dur+0.02); }
+function playNoise(dur,vol,freq){ if(!audioCtx||!save.settings.sfx) return; const len=Math.max(1,Math.floor(audioCtx.sampleRate*dur)); const buf=audioCtx.createBuffer(1,len,audioCtx.sampleRate); const d=buf.getChannelData(0); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len); const src=audioCtx.createBufferSource(); src.buffer=buf; const f=audioCtx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq||1500; const g=audioCtx.createGain(); g.gain.setValueAtTime(vol,audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.0008,audioCtx.currentTime+dur); src.connect(f); f.connect(g); g.connect(sfxGain); src.start(); src.stop(audioCtx.currentTime+dur+0.02); }
+const SFX={placeGoat(){playTone(500,0.06,'sine',0.06); playNoise(0.02,0.03,2000);},moveGoat(){playTone(400,0.07,'sine',0.06);},moveTiger(){playTone(220,0.1,'sine',0.07); playNoise(0.05,0.03,800);},capture(){playNoise(0.15,0.08,900); playTone(180,0.15,'sawtooth',0.07); playTone(120,0.2,'sine',0.05,0.1);},illegal(){playTone(150,0.15,'square',0.08);},select(){playTone(1000,0.04,'sine',0.05);},win(){[523,659,784,1047].forEach((f,i)=>playTone(f,0.16,'sine',0.07,i*0.1));},lose(){[400,320,240,180].forEach((f,i)=>playTone(f,0.22,'sawtooth',0.06,i*0.14));},draw(){[400,400].forEach((f,i)=>playTone(f,0.2,'sine',0.06,i*0.25));},hint(){playTone(900,0.08,'sine',0.05); playTone(1200,0.08,'sine',0.05,0.08);}};
+function startMusic(){ stopMusic(); if(!audioCtx||!save.settings.music) return; const scale=[0,3,7,12,7,3]; musicStep=0; musicTimer=setInterval(()=>{ if(!audioCtx||!save.settings.music) return; const f=174*Math.pow(2,scale[musicStep%scale.length]/12); const now=audioCtx.currentTime; const o=audioCtx.createOscillator(),g=audioCtx.createGain(); o.type=musicStep%4===0?'triangle':'sine'; o.frequency.value=f; o.connect(g); g.connect(musicGain); g.gain.setValueAtTime(0.06,now); g.gain.exponentialRampToValueAtTime(0.001,now+0.4); o.start(now); o.stop(now+0.45); musicStep++; },520); }
+function stopMusic(){ if(musicTimer){clearInterval(musicTimer); musicTimer=null;} }
+let state=null,history=[],selectedCell=null,validMoves=[],lastMove=null,hintMove=null,cursorId=12;
+let gameMode='ai',difficulty='medium',playerRole='goats',gameOver=false,aiThinking=false,gameId=0,currentMode='career',currentStageId=1,currentConfig=null;
+function countGoats(board){ let n=0; for(const v of board) if(v===GOAT) n++; return n; }
+function getTigerMoves(board,tigerId,onlyCaptures){
+  const moves=[]; const [r,c]=nodeRC(tigerId);
+  if(!onlyCaptures){ for(const [dr,dc] of ALL_DIRS){ const nr=r+dr,nc=c+dc; if(!inGrid(nr,nc)) continue; const nid=nodeId(nr,nc); if(board[nid]===EMPTY) moves.push({type:'move',from:tigerId,to:nid}); } }
+  for(const [dr,dc] of ALL_DIRS){ const mr=r+dr,mc=c+dc,lr=r+dr*2,lc=c+dc*2; if(!inGrid(mr,mc)||!inGrid(lr,lc)) continue; const mid=nodeId(mr,mc),landing=nodeId(lr,lc); if(board[mid]===GOAT&&board[landing]===EMPTY) moves.push({type:'capture',from:tigerId,to:landing,capture:mid}); }
+  return moves;
+}
+function getGoatMoves(board,goatId){
+  const moves=[]; const [r,c]=nodeRC(goatId);
+  // FIXED: goats move in ALL 8 directions along board lines, not only orthogonal. Old code made goats orthogonal-only while board drew diagonals - visual vs logic mismatch.
+  for(const [dr,dc] of ALL_DIRS){ const nr=r+dr,nc=c+dc; if(!inGrid(nr,nc)) continue; const nid=nodeId(nr,nc); if(board[nid]===EMPTY) moves.push({type:'move',from:goatId,to:nid}); }
+  return moves;
+}
+function getAllGoatMovesBoard(board){ const m=[]; for(let i=0;i<25;i++) if(board[i]===GOAT) for(const mv of getGoatMoves(board,i)) m.push(mv); return m; }
+function getAllTigerMovesBoard(board){ const m=[]; for(let i=0;i<25;i++) if(board[i]===TIGER) for(const mv of getTigerMoves(board,i,false)) m.push(mv); return m; }
+function getLegalMovesForState(s,side){
+  if(side==='goats'){
+    if(s.goatsInReserve>0){ const cells=[]; for(let i=0;i<25;i++) if(s.board[i]===EMPTY) cells.push({type:'place',to:i,piece:GOAT}); return cells; }
+    return getAllGoatMovesBoard(s.board);
+  } else {
+    if(s.chainFrom!=null){ return getTigerMoves(s.board,s.chainFrom,true); }
+    return getAllTigerMovesBoard(s.board);
+  }
+}
+function positionKey(s){ return s.board.join(',')+'|'+s.turn+'|'+s.goatsInReserve+'|'+(s.chainFrom==null?'':s.chainFrom)+'|'+s.placementsThisTurn; }
+function applyMove(s,move,isPlacement){
+  const next={board:[...s.board],turn:s.turn,goatsPlaced:s.goatsPlaced,goatsInReserve:s.goatsInReserve,goatsCaptured:s.goatsCaptured,goatsTotal:s.goatsTotal,needCaptures:s.needCaptures,chain:s.chain,doublePlace:s.doublePlace,winner:s.winner,moveHistory:[...s.moveHistory,move],moveCount:s.moveCount+1,rep:{...s.rep},placementsThisTurn:s.placementsThisTurn,chainFrom:s.chainFrom,chainCaptures:s.chainCaptures,stageId:s.stageId,mode:s.mode,playerRole:s.playerRole,gameMode:s.gameMode,difficulty:s.difficulty};
+  if(isPlacement){ next.board[move.to]=GOAT; next.goatsPlaced++; next.goatsInReserve--; }
+  else { const piece=next.board[move.from]; next.board[move.from]=EMPTY; next.board[move.to]=piece; if(move.type==='capture'){ next.board[move.capture]=EMPTY; next.goatsCaptured++; next.chainCaptures=(s.chainFrom!=null?s.chainCaptures+1:1); } else { next.chainCaptures=0; } }
+  // Win / draw checks BEFORE turn switch, so chain/double continuation can be cancelled by win
+  if(next.goatsCaptured>=next.needCaptures){ next.winner='tigers'; }
+  else if(next.turn==='goats'||isPlacement){
+    // After goats placement/move, if tigers have no moves -> goats win. After tiger move, turn will be goats, check goats stuck below.
+  }
+  // Determine next turn with chain / double logic
+  let stay=false;
+  if(!next.winner){
+    if(!isPlacement && move.type==='capture' && next.chain){
+      const moreCaptures=getTigerMoves(next.board,move.to,true);
+      if(moreCaptures.length>0){ stay=true; next.chainFrom=move.to; }
+    }
+    if(isPlacement && next.doublePlace && s.placementsThisTurn===0 && next.goatsInReserve>0){
+      // Double placement: stay on goats for second placement, unless tigers already trapped
+      const tm=getAllTigerMovesBoard(next.board);
+      if(tm.length>0){ stay=true; next.placementsThisTurn=1; }
+    }
+  }
+  if(stay){
+    // turn stays same, chainFrom / placementsThisTurn already set. But if chain, placements reset.
+    if(next.chainFrom!=null){ next.placementsThisTurn=0; }
+  } else {
+    next.chainFrom=null; next.placementsThisTurn=0; next.chainCaptures=0;
+    next.turn = s.turn==='goats'?'tigers':'goats';
+  }
+  if(!next.winner){
+    if(next.turn==='tigers'){ const tm=getAllTigerMovesBoard(next.board); if(tm.length===0) next.winner='goats'; }
+    else if(next.turn==='goats'){ if(next.goatsInReserve===0){ const gm=getAllGoatMovesBoard(next.board); if(gm.length===0) next.winner='tigers'; } }
+  }
+  // Repetition + move limit -> draw (only if no winner yet)
+  if(!next.winner){
+    const key=positionKey(next); const cnt=(next.rep[key]||0)+1; next.rep[key]=cnt;
+    if(cnt>=3) next.winner='draw';
+    else if(next.moveCount>=200) next.winner='draw';
+  }
+  return next;
+}
+function createInitialState(cfg){
+  const board=new Array(25).fill(EMPTY);
+  if(cfg.start==='center'){ board[nodeId(1,2)]=TIGER; board[nodeId(2,1)]=TIGER; board[nodeId(2,3)]=TIGER; board[nodeId(3,2)]=TIGER; }
+  else { board[nodeId(0,0)]=TIGER; board[nodeId(0,4)]=TIGER; board[nodeId(4,0)]=TIGER; board[nodeId(4,4)]=TIGER; }
+  const s={board,turn:'goats',goatsPlaced:0,goatsInReserve:cfg.goatsTotal,goatsCaptured:0,goatsTotal:cfg.goatsTotal,needCaptures:cfg.need,chain:!!cfg.chain,doublePlace:!!cfg.doublePlace,winner:null,moveHistory:[],moveCount:0,rep:{},placementsThisTurn:0,chainFrom:null,chainCaptures:0,stageId:cfg.stageId||0,mode:cfg.mode||'career',playerRole:cfg.role||'goats',gameMode:cfg.gameMode||'ai',difficulty:cfg.diff||'medium'};
+  s.rep[positionKey(s)]=1;
+  return s;
+}
+function startGameWithConfig(cfg){
+  initAudio(); gameId++;
+  currentConfig=cfg; currentMode=cfg.mode||'career'; currentStageId=cfg.stageId||0;
+  gameMode=cfg.gameMode||'ai'; difficulty=cfg.diff||'medium'; playerRole=cfg.role||'goats';
+  state=createInitialState(cfg); history=[]; selectedCell=null; validMoves=[]; lastMove=null; hintMove=null; cursorId=12; gameOver=false; aiThinking=false;
+  document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'));
+  updateUI(); render(); setMessage(cfg.mode==='career'?`স্টেজ ${cfg.stageId} — ${cfg.name} • ${cfg.desc}`:'ফ্রি খেলা — '+ (cfg.role==='goats'?'তুমি ছাগল':'তুমি বাঘ'), 'info'); startMusic();
+  if(gameMode==='ai' && playerRole!=='goats'){ const gid=gameId; setTimeout(()=>{ if(gid===gameId) aiTurn(); },600); }
+}
+function startCareerStage(stageId){
+  const st=STAGES.find(s=>s.id===stageId)||STAGES[0]; currentStage=st;
+  startGameWithConfig({mode:'career',stageId:st.id,name:st.name,role:st.role,diff:st.diff,goatsTotal:st.goatsTotal,need:st.need,start:st.start,chain:st.chain,doublePlace:st.doublePlace,gameMode:'ai',desc:st.desc});
+}
+
+function currentTurnIsHuman(){ if(!state) return false; if(gameMode==='human') return true; return state.turn===playerRole; }
+function cloneState(s){ return {...s,board:[...s.board],moveHistory:[...s.moveHistory],rep:{...s.rep}}; }
+function handlePlacement(targetId){
+  if(!state||state.turn!=='goats'||state.goatsInReserve<=0||state.board[targetId]!==EMPTY) return false;
+  const move={type:'place',to:targetId,piece:GOAT};
+  history.push(cloneState(state));
+  state=applyMove(state,move,true); lastMove=move; selectedCell=null; validMoves=[]; hintMove=null; SFX.placeGoat();
+  if(state.winner){ endGame(state.winner); return true; }
+  if(state.turn==='goats'&&state.placementsThisTurn===1){ setMessage(`আরও ১টা ছাগল রাখুন (বাকি: ${state.goatsInReserve})`, 'info'); }
+  else if(state.turn==='tigers'){ setMessage('বাঘের পালা','info'); }
+  updateUI(); render();
+  if(!currentTurnIsHuman()){ const gid=gameId; setTimeout(()=>{ if(gid===gameId) aiTurn(); },450); }
+  return true;
+}
+function handleMove(fromId,toId){
+  if(!state) return false; const piece=state.board[fromId]; if(!piece) return false;
+  if(piece===GOAT&&state.turn!=='goats') return false; if(piece===TIGER&&state.turn!=='tigers') return false;
+  // If chain, only captures from chainFrom
+  let legal;
+  if(state.turn==='tigers'&&state.chainFrom!=null){ if(fromId!==state.chainFrom) return false; legal=getTigerMoves(state.board,fromId,true); }
+  else legal = piece===GOAT?getGoatMoves(state.board,fromId):getTigerMoves(state.board,fromId,false);
+  const move=legal.find(m=>m.to===toId); if(!move) return false;
+  history.push(cloneState(state));
+  const wasChain = state.chainFrom!=null;
+  state=applyMove(state,move,false); lastMove=move; selectedCell=null; validMoves=[]; hintMove=null;
+  if(move.type==='capture'){ SFX.capture(); setMessage(state.chainFrom!=null?`⛓️ চেইন! বাঘ আবার খেতে পারে! (${state.goatsCaptured}/${state.needCaptures})`:`বাঘ ছাগল খেল! (${state.goatsCaptured}/${state.needCaptures})`, 'bad'); if(save.settings.vib&&navigator.vibrate) navigator.vibrate(60); }
+  else if(piece===TIGER){ SFX.moveTiger(); setMessage('ছাগলের পালা','info'); }
+  else { SFX.moveGoat(); setMessage('বাঘের পালা','info'); }
+  if(state.winner){ endGame(state.winner); return true; }
+  updateUI(); render();
+  if(!currentTurnIsHuman()){ const gid=gameId; setTimeout(()=>{ if(gid===gameId) aiTurn(); },450); }
+  return true;
+}
+function computeStars(winner, cfg){
+  if(winner==='draw') return 1;
+  // 1 for win, +1 for fast win, +1 for clean win
+  let stars=1;
+  const par = cfg && cfg.par ? cfg.par : 40;
+  if(state.moveCount<=par) stars++;
+  if(cfg && cfg.role==='goats'){ if(state.goatsCaptured<=1) stars++; }
+  else if(cfg && cfg.role==='tigers'){ if(state.moveCount<=par-8) stars++; else if(state.goatsPlaced < state.goatsTotal) stars++; }
+  return Math.min(3,stars);
+}
+function endGame(winner){
+  gameOver=true; state.winner=winner;
+  const isCareer=currentMode==='career';
+  let title,sub,cls;
+  if(winner==='draw'){ title='🤝 ড্র!'; sub='একই অবস্থান ৩ বার / ২০০ চাল — কেউ জিতল না। আবার চেষ্টা করো!'; cls='draw'; SFX.draw(); save.draws++; }
+  else {
+    const humanWon = gameMode==='ai' ? (winner===playerRole) : true; // in 2P, winner is winner
+    const humanIsWinner = gameMode==='ai' ? (winner===playerRole) : null;
+    if(gameMode==='ai'){
+      if(humanIsWinner){ title=winner==='goats'?'🐐 ছাগল জিতেছে!':'🐅 বাঘ জিতেছে!'; cls='win'; sub=winner==='goats'?'তুমি বাঘ আটকাতে পেরেছো! 🎉':'তুমি ছাগল খেয়ে ফেলেছো! 🎉'; SFX.win(); save.wins++; }
+      else { title=winner==='goats'?'🐐 ছাগল জিতেছে':'🐅 বাঘ জিতেছে'; cls='lose'; sub=winner==='goats'?'কম্পিউটার ছাগল দিয়ে বাঘ আটকে ফেলেছে!':'কম্পিউটার বাঘ ছাগল খেয়ে ফেলেছে!'; SFX.lose(); save.losses++; }
+    } else {
+      title=winner==='goats'?'🐐 ছাগল জিতেছে!':'🐅 বাঘ জিতেছে!'; sub=winner==='goats'?'ছাগল দল বাঘ আটকাতে পেরেছে!':'বাঘ দল ছাগল খেয়ে ফেলেছে!'; cls='win'; SFX.win(); save.wins++;
+    }
+    if(save.settings.vib&&navigator.vibrate) navigator.vibrate([60,40,120]);
+  }
+  persist();
+  updateUI(); render();
+  if(isCareer && winner!=='draw' && gameMode==='ai' && winner===playerRole){
+    // Career stage complete with stars
+    const st=STAGES.find(s=>s.id===currentStageId)||STAGES[0];
+    const stars=computeStars(winner, st);
+    const prev=save.stars[st.id]||0; if(stars>prev) save.stars[st.id]=stars;
+    if(!save.best[st.id]||state.moveCount<save.best[st.id]) save.best[st.id]=state.moveCount;
+    if(st.id>=save.unlocked && st.id<10) save.unlocked=st.id+1;
+    persist();
+    document.getElementById('completeStars').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+    document.getElementById('completeStats').innerHTML=`<b>${st.name}</b> — ${st.desc}<br>চাল: <b>${state.moveCount}</b> • খাওয়া ছাগল: ${state.goatsCaptured}/${state.needCaptures} • Par: ${st.par}`;
+    document.getElementById('nextBtn').textContent=st.id===10?'🏆 চ্যাম্পিয়ন স্ক্রিন দেখো ➡️':'➡️ পরের স্টেজ';
+    setTimeout(()=>{ document.getElementById('complete').classList.remove('hidden'); },400);
+    return;
+  }
+  if(isCareer && winner!=='draw' && gameMode==='ai' && winner!==playerRole){
+    document.getElementById('overTitle').textContent=title; document.getElementById('overTitle').className='over-title '+cls;
+    document.getElementById('overSub').textContent=sub+` • চাল: ${state.moveCount} • খাওয়া: ${state.goatsCaptured}/${state.needCaptures}`;
+    setTimeout(()=>{ document.getElementById('gameover').classList.remove('hidden'); },400);
+    return;
+  }
+  if(isCareer && winner==='draw'){
+    document.getElementById('overTitle').textContent=title; document.getElementById('overTitle').className='over-title '+cls;
+    document.getElementById('overSub').textContent=sub+` • চাল: ${state.moveCount}`;
+    setTimeout(()=>{ document.getElementById('gameover').classList.remove('hidden'); },400);
+    return;
+  }
+  document.getElementById('overTitle').textContent=title; document.getElementById('overTitle').className='over-title '+cls;
+  document.getElementById('overSub').textContent=sub+` • চাল: ${state.moveCount} • খাওয়া: ${state.goatsCaptured}/${state.needCaptures}`;
+  setTimeout(()=>{ document.getElementById('gameover').classList.remove('hidden'); },400);
+}
+/* ==================== AI ==================== */
+function evaluateBoard(s){
+  if(s.winner==='goats') return 10000 - s.moveCount;
+  if(s.winner==='tigers') return -10000 + s.moveCount;
+  if(s.winner==='draw') return 0;
+  const tigerMoves=getAllTigerMovesBoard(s.board);
+  const tigerCaps=tigerMoves.filter(m=>m.type==='capture').length;
+  const goatMoves = s.goatsInReserve>0 ? s.board.filter(v=>v===EMPTY).length : getAllGoatMovesBoard(s.board).length;
+  const goatsAlive=s.goatsTotal - s.goatsCaptured;
+  let centerGoats=0, trapped=0, almost=0;
+  for(let i=0;i<25;i++) if(s.board[i]===GOAT){ const [r,c]=nodeRC(i); if(r>=1&&r<=3&&c>=1&&c<=3) centerGoats++; }
+  for(let i=0;i<25;i++) if(s.board[i]===TIGER){ const tm=getTigerMoves(s.board,i,false).length; if(tm===0) trapped++; else if(tm===1) almost++; }
+  let score=0;
+  score+=goatsAlive*25; score-=s.goatsCaptured*180; score-=tigerMoves.length*8; score-=tigerCaps*250; score+=goatMoves*1.5; score+=centerGoats*8; score+=trapped*300; score+=almost*40; score-=s.goatsInReserve*2;
+  return score;
+}
+function minimax(s,depth,alpha,beta){
+  if(s.winner||depth===0) return evaluateBoard(s);
+  const moves=getLegalMovesForState(s,s.turn);
+  if(moves.length===0) return evaluateBoard(s);
+  const isGoatsTurn=s.turn==='goats';
+  if(isGoatsTurn){
+    let best=-Infinity;
+    for(const m of moves){ const isPl=m.type==='place'; const nxt=applyMove(s,m,isPl); const val=minimax(nxt,depth-1,alpha,beta); if(val>best) best=val; if(best>alpha) alpha=best; if(beta<=alpha) break; }
+    return best;
+  } else {
+    let best=Infinity;
+    for(const m of moves){ const isPl=m.type==='place'; const nxt=applyMove(s,m,isPl); const val=minimax(nxt,depth-1,alpha,beta); if(val<best) best=val; if(best<beta) beta=best; if(beta<=alpha) break; }
+    return best;
+  }
+}
+function chooseAIMove(){
+  if(!state) return null;
+  const side=state.turn;
+  const moves=getLegalMovesForState(state,side);
+  if(moves.length===0) return null;
+  const diff=state.difficulty||difficulty;
+  if(diff==='easy' && Math.random()<0.4){ return moves[Math.floor(Math.random()*moves.length)]; }
+  // Score each move with minimax
+  const scored=moves.map(m=>{
+    const isPl=m.type==='place';
+    const nxt=applyMove(state,m,isPl);
+    let score;
+    if(nxt.winner) score=evaluateBoard(nxt);
+    else if(diff==='hard'){ score=minimax(nxt,1,-Infinity,Infinity); }
+    else { score=evaluateBoard(nxt); }
+    return {move:m,score};
+  });
+  // Goats maximize, tigers minimize
+  scored.sort((a,b)=> side==='goats' ? b.score-a.score : a.score-b.score);
+  if(diff==='easy'){
+    const pool=scored.slice(0,Math.min(5,scored.length));
+    return pool[Math.floor(Math.random()*pool.length)].move;
+  }
+  // Small randomness for medium to avoid deterministic loops, hard is deterministic
+  if(diff==='medium' && scored.length>1 && Math.random()<0.15){
+    return scored[1].move;
+  }
+  return scored[0].move;
+}
+function aiTurn(){
+  if(gameOver||!state) return; if(currentTurnIsHuman()) return;
+  const gid=gameId; aiThinking=true; document.getElementById('thinking').classList.add('show'); updateUI();
+  setTimeout(()=>{
+    if(gid!==gameId) return;
+    aiThinking=false; document.getElementById('thinking').classList.remove('show');
+    if(gameOver||!state) return; if(currentTurnIsHuman()) return;
+    const move=chooseAIMove();
+    if(!move) { updateUI(); return; }
+    if(move.type==='place') handlePlacement(move.to);
+    else handleMove(move.from,move.to);
+  },320);
+}
+function doUndo(){
+  if(aiThinking||history.length===0) return;
+  // Undo one full round: in AI mode undo AI + human (2 turns), in 2P undo 1 turn, if AI hasn't moved undo 1 turn
+  const originalTurn=state.turn;
+  const wasGameOver=gameOver;
+  let switches=0; let pops=0;
+  const isAI = gameMode==='ai';
+  // Target switches: if AI mode and originalTurn is human's turn (AI already moved), need 2 switches; if originalTurn is AI's turn (AI hasn't moved), need 1; if 2P, need 1
+  let targetSwitches=1;
+  if(isAI && originalTurn===playerRole) targetSwitches=2;
+  if(!isAI) targetSwitches=1;
+  // If game was over, winner state may have turn = next turn, but we still want to undo last turn(s). Use same logic: if winner was tigers/goats, originalTurn is next turn, so target 2 in AI mode is correct if AI won, etc. If human just won, originalTurn is opponent's turn, AI hasn't moved after win, but we still want to undo human's winning turn + AI's previous turn? For game-over undo, undo 2 turns in AI mode is more useful. Keep target as above, but if wasGameOver and isAI, force 2.
+  if(wasGameOver && isAI) targetSwitches=2;
+  while(history.length>0 && switches<targetSwitches){
+    const prev=history.pop(); pops++;
+    const beforeTurn=state.turn;
+    const prevTurn=prev.turn;
+    state=cloneState(prev);
+    // A half-move ends a turn if its starting turn != next state's turn (before undo). But chain/double moves don't switch turn, so they don't count.
+    // We detect switch by comparing prevTurn (start of half-move) vs beforeTurn (turn after half-move). If different, that half-move ended a turn.
+    if(prevTurn!==beforeTurn) switches++;
+    // If chain/double continuation: prevTurn == beforeTurn, not a switch, keep popping to finish undoing that turn
+    if(history.length===0) break;
+    // Stop early if we have undone at least 1 turn and now it's human's turn at turn-start and switches>=target? Loop condition handles it.
+    // But if the turn we undid was a chain (multiple half-moves with same turn), we need to keep popping until we reach turn-start of that turn.
+    // Turn-start is when placementsThisTurn==0 && chainFrom==null. If we are mid-chain/double (placements==1 or chainFrom!=null) after popping, we must continue popping even if switches already reached? Actually popping chain moves: first pop brings us to mid-chain state (chainFrom != null), we need to pop more to reach start. So continue while (state.placementsThisTurn!==0 || state.chainFrom!=null) even if switches>=target? The while condition will exit, so handle here:
+    if(switches>=targetSwitches && (state.placementsThisTurn!==0 || state.chainFrom!=null)){
+      // Need to pop remaining half-moves of this turn without counting extra switches
+      while(history.length>0 && (state.placementsThisTurn!==0 || state.chainFrom!=null)){
+        const p2=history.pop(); state=cloneState(p2);
+      }
+      break;
+    }
+    if(switches>=targetSwitches && state.turn===playerRole && state.placementsThisTurn===0 && state.chainFrom==null) break;
+    if(!isAI && switches>=1) break;
+  }
+  gameOver=false; state.winner=null; selectedCell=null; validMoves=[]; hintMove=null; lastMove=state.moveHistory[state.moveHistory.length-1]||null;
+  document.getElementById('gameover').classList.add('hidden'); document.getElementById('complete').classList.add('hidden');
+  updateUI(); render(); setMessage('আনডু করা হয়েছে', 'info');
+}
+function doHint(){
+  if(!state||gameOver||!currentTurnIsHuman()) return;
+  const side=state.turn;
+  const moves=getLegalMovesForState(state,side);
+  if(moves.length===0) return;
+  // Depth 1 best for human
+  const scored=moves.map(m=>{ const nxt=applyMove(state,m,m.type==='place'); return {move:m,score:evaluateBoard(nxt)}; });
+  scored.sort((a,b)=> side==='goats'?b.score-a.score:a.score-b.score);
+  hintMove=scored[0].move; SFX.hint(); setMessage(hintMove.type==='place'?'💡 হিন্ট: এই খালি ঘরে ছাগল রাখো':'💡 হিন্ট: হলুদ ঘরে চাল দাও', 'info'); render();
+  setTimeout(()=>{ hintMove=null; render(); },2500);
+}
+
+/* ==================== RENDERING ==================== */
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  const wrap=document.getElementById('boardWrap');
+  const availW=wrap.clientWidth||320, availH=wrap.clientHeight||320;
+  boardSize=Math.max(220,Math.min(availW,availH)-16);
+  const pad=1, totalUnits=GRID-1+2*pad;
+  sqSize=boardSize/totalUnits; offX=sqSize*(pad+0.5); offY=sqSize*(pad+0.5);
+  canvas.width=Math.round(boardSize*DPR); canvas.height=Math.round(boardSize*DPR);
+  canvas.style.width=boardSize+'px'; canvas.style.height=boardSize+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+function nodeToPixel(id){ const [r,c]=nodeRC(id); return {x:offX+c*sqSize,y:offY+r*sqSize}; }
+function pixelToNode(x,y){ const best={id:-1,dist:Infinity}; for(let r=0;r<GRID;r++) for(let c=0;c<GRID;c++){ const px=offX+c*sqSize, py=offY+r*sqSize; const d=Math.hypot(x-px,y-py); if(d<best.dist){best.dist=d; best.id=nodeId(r,c);} } return best; }
+function boardColors(){ if(save.settings.theme==='green') return {c0:'#d8e8c0',c1:'#8aa860',line:'rgba(40,70,20,.55)',line2:'rgba(40,70,20,.4)'}; if(save.settings.theme==='blue') return {c0:'#d0e4ff',c1:'#7aa0d0',line:'rgba(20,50,100,.55)',line2:'rgba(20,50,100,.4)'}; return {c0:'#f0dcb8',c1:'#c8a878',line:'rgba(90,55,25,.55)',line2:'rgba(90,55,25,.4)'}; }
+function drawBoard(){
+  if(!state) { ctx.fillStyle='#2a1a0a'; ctx.fillRect(0,0,boardSize,boardSize); return; }
+  const col=boardColors();
+  const grad=ctx.createRadialGradient(boardSize/2,boardSize/2,0,boardSize/2,boardSize/2,boardSize*0.8);
+  grad.addColorStop(0,col.c0); grad.addColorStop(1,col.c1); ctx.fillStyle=grad; ctx.fillRect(0,0,boardSize,boardSize);
+  ctx.strokeStyle='rgba(140,90,40,.08)'; ctx.lineWidth=1; for(let i=0;i<25;i++){ ctx.beginPath(); ctx.moveTo(0,i*boardSize/25); ctx.lineTo(boardSize,i*boardSize/25+Math.sin(i)*3); ctx.stroke(); }
+  ctx.strokeStyle=col.line; ctx.lineWidth=Math.max(1.5,sqSize*0.06); ctx.lineCap='round';
+  for(let r=0;r<GRID;r++){ const y=offY+r*sqSize; ctx.beginPath(); ctx.moveTo(offX,y); ctx.lineTo(offX+(GRID-1)*sqSize,y); ctx.stroke(); }
+  for(let c=0;c<GRID;c++){ const x=offX+c*sqSize; ctx.beginPath(); ctx.moveTo(x,offY); ctx.lineTo(x,offY+(GRID-1)*sqSize); ctx.stroke(); }
+  ctx.strokeStyle=col.line2; ctx.lineWidth=Math.max(1,sqSize*0.04);
+  for(let r=0;r<GRID;r++) for(let c=0;c<GRID;c++){ const p1=nodeToPixel(nodeId(r,c)); if(inGrid(r+1,c+1)){ const p2=nodeToPixel(nodeId(r+1,c+1)); ctx.beginPath(); ctx.moveTo(p1.x,p1.y); ctx.lineTo(p2.x,p2.y); ctx.stroke(); } if(inGrid(r+1,c-1)){ const p2=nodeToPixel(nodeId(r+1,c-1)); ctx.beginPath(); ctx.moveTo(p1.x,p1.y); ctx.lineTo(p2.x,p2.y); ctx.stroke(); } }
+  // Hint highlight
+  if(hintMove){
+    const to=hintMove.to; const p=nodeToPixel(to);
+    ctx.strokeStyle='#22c55e'; ctx.lineWidth=3; ctx.setLineDash([6,4]); ctx.beginPath(); ctx.arc(p.x,p.y,sqSize*0.45,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+    if(hintMove.from!=null){ const pf=nodeToPixel(hintMove.from); ctx.strokeStyle='#22c55e'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(pf.x,pf.y,sqSize*0.45,0,Math.PI*2); ctx.stroke(); }
+  }
+  // Valid moves
+  for(const m of validMoves){ const to=m.to; const p=nodeToPixel(to); if(m.type==='capture'){ ctx.fillStyle='rgba(255,100,50,.45)'; ctx.beginPath(); ctx.arc(p.x,p.y,sqSize*0.35,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='rgba(255,80,30,.9)'; ctx.lineWidth=2.5; ctx.stroke(); } else { ctx.fillStyle='rgba(100,200,100,.5)'; ctx.beginPath(); ctx.arc(p.x,p.y,sqSize*0.28,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='rgba(60,180,60,.9)'; ctx.lineWidth=2; ctx.stroke(); } if(m.type==='capture'){ const cap=nodeToPixel(m.capture); ctx.strokeStyle='rgba(255,60,60,.9)'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(cap.x-sqSize*0.3,cap.y-sqSize*0.3); ctx.lineTo(cap.x+sqSize*0.3,cap.y+sqSize*0.3); ctx.moveTo(cap.x+sqSize*0.3,cap.y-sqSize*0.3); ctx.lineTo(cap.x-sqSize*0.3,cap.y+sqSize*0.3); ctx.stroke(); } }
+  // Last move
+  if(lastMove){
+    const toP=nodeToPixel(lastMove.to); ctx.strokeStyle='#ffcc80'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(toP.x,toP.y,sqSize*0.4,0,Math.PI*2); ctx.stroke();
+    if(lastMove.from!=null){ const fP=nodeToPixel(lastMove.from); ctx.strokeStyle='rgba(255,204,128,.6)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(fP.x,fP.y,sqSize*0.4,0,Math.PI*2); ctx.stroke(); }
+  }
+  // Selected
+  if(selectedCell!=null){ const p=nodeToPixel(selectedCell); ctx.strokeStyle='#ffee66'; ctx.lineWidth=3; ctx.shadowColor='#ffee66'; ctx.shadowBlur=10; ctx.beginPath(); ctx.arc(p.x,p.y,sqSize*0.42,0,Math.PI*2); ctx.stroke(); ctx.shadowBlur=0; }
+  // Cursor (keyboard)
+  if(cursorId!=null && currentTurnIsHuman() && !gameOver){ const p=nodeToPixel(cursorId); ctx.strokeStyle='rgba(34,211,238,.9)'; ctx.lineWidth=2; ctx.setLineDash([4,3]); ctx.beginPath(); ctx.arc(p.x,p.y,sqSize*0.5,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]); }
+  // Danger: goats that can be captured next turn
+  if(save.settings.danger && state && !state.winner){
+    const caps=getAllTigerMovesBoard(state.board).filter(m=>m.type==='capture');
+    const dangerSet=new Set(caps.map(m=>m.capture));
+    for(const gid of dangerSet){ const p=nodeToPixel(gid); ctx.strokeStyle='rgba(255,40,40,.9)'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(p.x,p.y,sqSize*0.38,0,Math.PI*2); ctx.stroke(); }
+  }
+  // Nodes
+  for(let i=0;i<25;i++){ const p=nodeToPixel(i); const piece=state.board[i]; if(!piece){ ctx.fillStyle='rgba(80,50,25,.35)'; ctx.beginPath(); ctx.arc(p.x,p.y,sqSize*0.1,0,Math.PI*2); ctx.fill(); } else if(piece===TIGER) drawTiger(p.x,p.y,sqSize*0.38); else if(piece===GOAT) drawGoat(p.x,p.y,sqSize*0.32); }
+  // Chain indicator
+  if(state.chainFrom!=null){ const p=nodeToPixel(state.chainFrom); ctx.strokeStyle='#ffd600'; ctx.lineWidth=3; ctx.setLineDash([5,3]); ctx.beginPath(); ctx.arc(p.x,p.y,sqSize*0.48,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle='#ffd600'; ctx.font=`bold ${Math.max(11,sqSize*0.28)}px sans-serif`; ctx.textAlign='center'; ctx.fillText('⛓️',p.x,p.y-sqSize*0.55); }
+}
+function drawTiger(x,y,r){
+  ctx.fillStyle='rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(x+2,y+r*0.4,r*0.9,r*0.3,0,0,Math.PI*2); ctx.fill();
+  const grad=ctx.createRadialGradient(x-r*0.3,y-r*0.3,0,x,y,r*1.2); grad.addColorStop(0,'#ffb84d'); grad.addColorStop(0.6,'#e08a1a'); grad.addColorStop(1,'#a05010'); ctx.fillStyle=grad; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='#5a2a0a'; ctx.lineWidth=Math.max(1.5,r*0.1); ctx.stroke();
+  ctx.fillStyle='#d07010'; ctx.beginPath(); ctx.moveTo(x-r*0.7,y-r*0.6); ctx.lineTo(x-r*0.45,y-r*1.1); ctx.lineTo(x-r*0.15,y-r*0.65); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(x+r*0.7,y-r*0.6); ctx.lineTo(x+r*0.45,y-r*1.1); ctx.lineTo(x+r*0.15,y-r*0.65); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='#1a0a02'; ctx.lineWidth=Math.max(1.5,r*0.1); ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(x-r*0.75,y-r*0.25); ctx.lineTo(x-r*0.4,y-r*0.15); ctx.moveTo(x-r*0.8,y+r*0.1); ctx.lineTo(x-r*0.45,y+r*0.15); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x+r*0.75,y-r*0.25); ctx.lineTo(x+r*0.4,y-r*0.15); ctx.moveTo(x+r*0.8,y+r*0.1); ctx.lineTo(x+r*0.45,y+r*0.15); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x-r*0.2,y-r*0.8); ctx.lineTo(x,y-r*0.55); ctx.moveTo(x+r*0.2,y-r*0.8); ctx.lineTo(x,y-r*0.55); ctx.stroke();
+  const eyeR=r*0.14; ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(x-r*0.32,y-r*0.05,eyeR,0,Math.PI*2); ctx.arc(x+r*0.32,y-r*0.05,eyeR,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#0a0a0a'; ctx.beginPath(); ctx.arc(x-r*0.32,y-r*0.05,eyeR*0.55,0,Math.PI*2); ctx.arc(x+r*0.32,y-r*0.05,eyeR*0.55,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#ffcc00'; ctx.beginPath(); ctx.arc(x-r*0.32,y-r*0.08,eyeR*0.25,0,Math.PI*2); ctx.arc(x+r*0.32,y-r*0.08,eyeR*0.25,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#3a1010'; ctx.beginPath(); ctx.moveTo(x,y+r*0.15); ctx.lineTo(x-r*0.08,y+r*0.28); ctx.lineTo(x+r*0.08,y+r*0.28); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='#1a0505'; ctx.lineWidth=Math.max(1,r*0.06); ctx.beginPath(); ctx.moveTo(x,y+r*0.28); ctx.lineTo(x,y+r*0.45); ctx.moveTo(x,y+r*0.4); ctx.quadraticCurveTo(x-r*0.25,y+r*0.55,x-r*0.3,y+r*0.35); ctx.moveTo(x,y+r*0.4); ctx.quadraticCurveTo(x+r*0.25,y+r*0.55,x+r*0.3,y+r*0.35); ctx.stroke();
+  ctx.strokeStyle='rgba(30,15,5,.7)'; ctx.lineWidth=Math.max(0.8,r*0.03); for(let i=0;i<3;i++){ const wy=y+r*0.2+i*r*0.12; ctx.beginPath(); ctx.moveTo(x-r*0.35,wy); ctx.lineTo(x-r*0.9,wy-r*0.05); ctx.moveTo(x+r*0.35,wy); ctx.lineTo(x+r*0.9,wy-r*0.05); ctx.stroke(); }
+}
+function drawGoat(x,y,r){
+  ctx.fillStyle='rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x+2,y+r*0.4,r*0.85,r*0.3,0,0,Math.PI*2); ctx.fill();
+  const grad=ctx.createRadialGradient(x-r*0.3,y-r*0.3,0,x,y,r*1.2); grad.addColorStop(0,'#ffffff'); grad.addColorStop(0.6,'#f0f0f0'); grad.addColorStop(1,'#c0b8a0'); ctx.fillStyle=grad; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='#6a5a40'; ctx.lineWidth=Math.max(1.2,r*0.09); ctx.stroke();
+  ctx.fillStyle='#a08060'; ctx.strokeStyle='#5a4a30'; ctx.lineWidth=Math.max(1,r*0.06); ctx.beginPath(); ctx.moveTo(x-r*0.35,y-r*0.75); ctx.quadraticCurveTo(x-r*0.5,y-r*1.3,x-r*0.75,y-r*1.15); ctx.lineTo(x-r*0.6,y-r*0.95); ctx.quadraticCurveTo(x-r*0.5,y-r*1.05,x-r*0.4,y-r*0.75); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x+r*0.35,y-r*0.75); ctx.quadraticCurveTo(x+r*0.5,y-r*1.3,x+r*0.75,y-r*1.15); ctx.lineTo(x+r*0.6,y-r*0.95); ctx.quadraticCurveTo(x+r*0.5,y-r*1.05,x+r*0.4,y-r*0.75); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='#e8e0d0'; ctx.beginPath(); ctx.ellipse(x-r*0.75,y-r*0.25,r*0.2,r*0.1,0.3,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.ellipse(x+r*0.75,y-r*0.25,r*0.2,r*0.1,-0.3,0,Math.PI*2); ctx.fill();
+  const eyeR=r*0.16; ctx.fillStyle='#f0e8e0'; ctx.beginPath(); ctx.arc(x-r*0.3,y-r*0.15,eyeR,0,Math.PI*2); ctx.arc(x+r*0.3,y-r*0.15,eyeR,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='#3a2a1a'; ctx.lineWidth=Math.max(0.8,r*0.05); ctx.stroke(); ctx.fillStyle='#1a0a05'; ctx.beginPath(); ctx.arc(x-r*0.3,y-r*0.15,eyeR*0.6,0,Math.PI*2); ctx.arc(x+r*0.3,y-r*0.15,eyeR*0.6,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#5a3a2a'; ctx.beginPath(); ctx.arc(x-r*0.08,y+r*0.15,r*0.07,0,Math.PI*2); ctx.arc(x+r*0.08,y+r*0.15,r*0.07,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#3a2a1a'; ctx.lineWidth=Math.max(0.8,r*0.04); ctx.beginPath(); ctx.moveTo(x,y+r*0.22); ctx.lineTo(x,y+r*0.32); ctx.moveTo(x,y+r*0.32); ctx.lineTo(x-r*0.15,y+r*0.4); ctx.moveTo(x,y+r*0.32); ctx.lineTo(x+r*0.15,y+r*0.4); ctx.stroke();
+}
+function render(){ drawBoard(); }
+function updateUI(){
+  if(!state) return;
+  const turnDot=document.getElementById('turnDot'), turnText=document.getElementById('turnText'), statusMsg=document.getElementById('statusMsg');
+  if(state.winner){ turnDot.style.background='#666'; turnText.textContent= state.winner==='draw'?'ড্র!':'খেলা শেষ'; }
+  else {
+    if(state.turn==='goats'){ turnDot.style.background='#f0f0f0'; turnDot.style.borderColor='#6a5a40'; turnText.textContent = state.goatsInReserve>0 ? (state.placementsThisTurn===1?'আরও ১টা ছাগল রাখুন':'ছাগল রাখুন') : 'ছাগলের পালা'; }
+    else { turnDot.style.background='#e08a1a'; turnDot.style.borderColor='#5a2a0a'; turnText.textContent = state.chainFrom!=null ? '⛓️ চেইন — বাঘ আবার খাবে!' : 'বাঘের পালা'; }
+    if(gameMode==='ai'){ turnText.textContent += state.turn===playerRole ? ' (আপনি)' : ' (AI)'; } else if(gameMode==='human'){ turnText.textContent += state.turn==='goats'?' (ছাগল দল)':' (বাঘ দল)'; }
+    if(currentMode==='career'){ turnText.textContent = `স্টেজ ${currentStageId} • ` + turnText.textContent; }
+  }
+  if(state.turn==='goats'&&state.goatsInReserve>0&&!state.winner){ statusMsg.textContent=`খালি ঘরে ছাগল রাখুন (বাকি: ${state.goatsInReserve}) ${state.doublePlace&&state.placementsThisTurn===0?'• এই পালায় ২টা রাখা যাবে':''}`; }
+  else if(state.winner){ statusMsg.textContent= state.winner==='draw'?'ড্র!':(state.winner==='goats'?'ছাগল জিতেছে!':'বাঘ জিতেছে!'); }
+  else if(state.chainFrom!=null){ statusMsg.textContent='চেইন ক্যাপচার! একই বাঘ আবার খেতে পারে।'; }
+  else statusMsg.textContent='';
+  const goatsAlive = countGoats(state.board) + state.goatsInReserve;
+  document.getElementById('tigersCount').textContent=`🐅 4`;
+  document.getElementById('goatsCount').textContent=`🐐 ${goatsAlive} (খাওয়া ${state.goatsCaptured}/${state.needCaptures})`;
+  document.getElementById('moveCount').textContent=`♟️ ${state.moveCount}`;
+  document.getElementById('btnUndo').disabled = history.length===0 || aiThinking;
+  document.getElementById('btnHint').disabled = !!state.winner || aiThinking || !currentTurnIsHuman();
+}
+function setMessage(text,type){ const el=document.getElementById('message'); el.textContent=text; el.className=type||''; }
+/* ==================== INPUT ==================== */
+function getTouchPos(cx,cy){ const rect=canvas.getBoundingClientRect(); return {x:cx-rect.left,y:cy-rect.top}; }
+function handleTap(clientX,clientY){
+  initAudio(); if(gameOver||aiThinking||!state) return; if(!currentTurnIsHuman()) return;
+  const pos=getTouchPos(clientX,clientY); const {id,dist}=pixelToNode(pos.x,pos.y); cursorId=id;
+  if(id<0||dist>sqSize*0.6){ selectedCell=null; validMoves=[]; hintMove=null; render(); return; }
+  const piece=state.board[id];
+  if(state.turn==='goats'&&state.goatsInReserve>0){
+    if(piece===EMPTY){ handlePlacement(id); } else SFX.illegal();
+    return;
+  }
+  const myPiece=state.turn==='goats'?GOAT:TIGER;
+  if(state.turn==='tigers'&&state.chainFrom!=null){
+    if(id===state.chainFrom){
+      selectedCell=id; validMoves=getTigerMoves(state.board,id,true); SFX.select(); render(); return;
+    } else if(selectedCell!=null && validMoves.some(m=>m.to===id)){ handleMove(selectedCell,id); return; }
+    else { SFX.illegal(); return; }
+  }
+  if(piece===myPiece){
+    if(selectedCell===id){ selectedCell=null; validMoves=[]; }
+    else { selectedCell=id; validMoves = myPiece===GOAT?getGoatMoves(state.board,id):getTigerMoves(state.board,id,false); SFX.select(); }
+    render(); return;
+  }
+  if(selectedCell!=null && validMoves.some(m=>m.to===id)){ handleMove(selectedCell,id); return; }
+  if(piece!==myPiece) SFX.illegal();
+}
+canvas.addEventListener('touchstart',e=>{ e.preventDefault(); const t=e.touches[0]; if(t) handleTap(t.clientX,t.clientY); },{passive:false});
+canvas.addEventListener('mousedown',e=>{ handleTap(e.clientX,e.clientY); });
+window.addEventListener('keydown',e=>{
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key)) e.preventDefault();
+  const [r,c]=nodeRC(cursorId);
+  if(e.key==='ArrowLeft'&&c>0) cursorId=nodeId(r,c-1);
+  else if(e.key==='ArrowRight'&&c<4) cursorId=nodeId(r,c+1);
+  else if(e.key==='ArrowUp'&&r>0) cursorId=nodeId(r-1,c);
+  else if(e.key==='ArrowDown'&&r<4) cursorId=nodeId(r+1,c);
+  else if(e.key==='Enter'||e.key===' '){
+    const p=nodeToPixel(cursorId); const rect=canvas.getBoundingClientRect(); handleTap(rect.left+p.x, rect.top+p.y); return;
+  } else if(e.key==='u'||e.key==='U'){ doUndo(); return; } else if(e.key==='h'||e.key==='H'){ doHint(); return; } else if(e.key==='Escape'){ showScreen('menu'); return; }
+  render();
+});
+/* ==================== UI NAV ==================== */
+function showScreen(name){ document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden')); if(name==='none') return; const el=document.getElementById(name); if(el) el.classList.remove('hidden'); }
+function refreshMenu(){ let ts=0; for(let i=1;i<=10;i++) ts+=save.stars[i]||0; document.getElementById('menuStars').textContent=ts; document.getElementById('menuUnlock').textContent=save.unlocked; document.getElementById('menuWins').textContent=save.wins; }
+function buildLevels(){ const grid=document.getElementById('levelsGrid'); grid.innerHTML=''; STAGES.forEach(st=>{ const locked=st.id>save.unlocked; const d=document.createElement('div'); d.className='lvl'+(locked?' locked':''); const colors={goats:'#2e7d32',tigers:'#e65100'}; d.style.background=`linear-gradient(135deg,${colors[st.role]||'#666'},#111)`; const stars=save.stars[st.id]||0; d.innerHTML=`<b>${locked?'🔒':'🚀'} স্টেজ ${st.id} — ${st.name}</b><span>${st.desc}<br>ছাগল ${st.goatsTotal} • বাঘকে খেতে হবে ${st.need}টা • Par ${st.par} চাল</span><div class="stars">${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}</div><div style="font-size:11px">Best: ${save.best[st.id]?save.best[st.id]+' চাল':'—'}</div>`; d.onclick=()=>{ if(locked){ alert('এই স্টেজ এখনো লক! আগের স্টেজ জেতো।'); return; } startCareerStage(st.id); }; grid.appendChild(d); }); }
+function syncSettingsUI(){ document.getElementById('sfxToggle').textContent=save.settings.sfx?'ON':'OFF'; document.getElementById('sfxToggle').className=save.settings.sfx?'':'off'; document.getElementById('musicToggle').textContent=save.settings.music?'ON':'OFF'; document.getElementById('musicToggle').className=save.settings.music?'':'off'; document.getElementById('vibToggle').textContent=save.settings.vib?'ON':'OFF'; document.getElementById('vibToggle').className=save.settings.vib?'':'off'; document.getElementById('dangerToggle').textContent=save.settings.danger?'ON':'OFF'; document.getElementById('dangerToggle').className=save.settings.danger?'':'off'; const names={wood:'🟤 কাঠ',green:'🟢 সবুজ',blue:'🔵 নীল'}; document.getElementById('themeBtn').textContent=names[save.settings.theme]||'🟤 কাঠ'; }
+document.getElementById('splashBtn').onclick=()=>{ initAudio(); showScreen('menu'); refreshMenu(); };
+document.getElementById('splash').addEventListener('click',e=>{ if(e.target.id==='splash') { initAudio(); showScreen('menu'); refreshMenu(); } });
+document.getElementById('menuPlayBtn').onclick=()=>{ initAudio(); startCareerStage(save.unlocked); };
+document.getElementById('menuLevelsBtn').onclick=()=>{ buildLevels(); showScreen('levels'); };
+document.getElementById('menuFreeBtn').onclick=()=>{ showScreen('freeplay'); };
+document.getElementById('menuHowtoBtn').onclick=()=>{ showScreen('rules'); };
+document.getElementById('menuSettingsBtn').onclick=()=>{ syncSettingsUI(); showScreen('settings'); };
+document.getElementById('menuResetBtn').onclick=()=>{ if(confirm('সব প্রগ্রেস মুছে ফেলবো?')){ localStorage.removeItem('baghBondiOurBDV1'); location.reload(); } };
+document.querySelectorAll('[data-nav="menu"]').forEach(b=>b.onclick=()=>{ showScreen('menu'); refreshMenu(); });
+document.querySelectorAll('[data-nav="levels"]').forEach(b=>b.onclick=()=>{ buildLevels(); showScreen('levels'); });
+document.getElementById('freeStartBtn').onclick=()=>{ initAudio(); startGameWithConfig({mode:'free',stageId:0,name:'Free Play',role:playerRole,diff:difficulty,goatsTotal:16,need:5,start:'corners',chain:false,doublePlace:false,gameMode:gameMode}); };
+document.getElementById('btnAgain').onclick=()=>{ if(currentMode==='career') startCareerStage(currentStageId); else startGameWithConfig(currentConfig); };
+document.getElementById('replayBtn').onclick=()=>{ startCareerStage(currentStageId); };
+document.getElementById('nextBtn').onclick=()=>{ if(currentStageId===10){ showScreen('winall'); } else { startCareerStage(currentStageId+1); } };
+document.getElementById('sfxToggle').onclick=()=>{ save.settings.sfx=!save.settings.sfx; persist(); syncSettingsUI(); if(save.settings.sfx) SFX.select(); };
+document.getElementById('musicToggle').onclick=()=>{ save.settings.music=!save.settings.music; persist(); syncSettingsUI(); if(!save.settings.music) stopMusic(); else startMusic(); };
+document.getElementById('vibToggle').onclick=()=>{ save.settings.vib=!save.settings.vib; persist(); syncSettingsUI(); };
+document.getElementById('dangerToggle').onclick=()=>{ save.settings.danger=!save.settings.danger; persist(); syncSettingsUI(); render(); };
+const themes=['wood','green','blue']; let themeIdx=themes.indexOf(save.settings.theme); if(themeIdx<0) themeIdx=0;
+document.getElementById('themeBtn').onclick=()=>{ themeIdx=(themeIdx+1)%themes.length; save.settings.theme=themes[themeIdx]; persist(); syncSettingsUI(); render(); };
+document.querySelectorAll('[data-role]').forEach(btn=>{ btn.addEventListener('click',()=>{ initAudio(); playerRole=btn.dataset.role; document.querySelectorAll('[data-role]').forEach(b=>b.classList.toggle('active',b===btn)); }); });
+document.querySelectorAll('[data-mode]').forEach(btn=>{ btn.addEventListener('click',()=>{ initAudio(); gameMode=btn.dataset.mode; document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b===btn)); document.getElementById('freeDiffGroup').style.display=gameMode==='ai'?'block':'none'; }); });
+document.querySelectorAll('[data-diff]').forEach(btn=>{ btn.addEventListener('click',()=>{ initAudio(); difficulty=btn.dataset.diff; document.querySelectorAll('[data-diff]').forEach(b=>b.classList.toggle('active',b===btn)); }); });
+document.getElementById('btnUndo').addEventListener('click',()=>{ initAudio(); doUndo(); });
+document.getElementById('btnHint').addEventListener('click',()=>{ initAudio(); doHint(); });
+document.getElementById('btnRules').addEventListener('click',()=>{ initAudio(); showScreen('rules'); });
+document.getElementById('btnCloseRules').addEventListener('click',()=>{ showScreen('none'); if(!state) showScreen('menu'); });
+document.getElementById('btnNew').addEventListener('click',()=>{ initAudio(); if(currentMode==='career') startCareerStage(currentStageId); else if(currentConfig) startGameWithConfig(currentConfig); else startCareerStage(1); });
+document.getElementById('btnMenu').addEventListener('click',()=>{ initAudio(); refreshMenu(); showScreen('menu'); });
+window.addEventListener('resize',()=>setTimeout(()=>{ if(state){ resize(); render(); } },100));
+window.addEventListener('orientationchange',()=>setTimeout(()=>{ if(state){ resize(); render(); } },300));
+// Init: start with a default board behind splash so first paint looks alive
+resize();
+startGameWithConfig({mode:'career',stageId:1,name:STAGES[0].name,role:STAGES[0].role,diff:STAGES[0].diff,goatsTotal:STAGES[0].goatsTotal,need:STAGES[0].need,start:STAGES[0].start,chain:STAGES[0].chain,doublePlace:STAGES[0].doublePlace,gameMode:'ai'});
+showScreen('splash'); refreshMenu();
+</script>
+</body>
+</html>

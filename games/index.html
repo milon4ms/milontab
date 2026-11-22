@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>গেমস কালেকশন</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #0b0f19;
+      color: #f8fafc;
+      padding: 20px 14px 40px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    header h1 {
+      font-size: 24px;
+      font-weight: 800;
+      color: #fbbf24;
+      margin-bottom: 4px;
+    }
+
+    header p {
+      font-size: 13px;
+      color: #94a3b8;
+    }
+
+    .game-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(6, auto);
+      gap: 12px;
+    }
+
+    .game-card {
+      display: flex;
+      flex-direction: column;
+      text-decoration: none;
+      background: #131b2e;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      overflow: hidden;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .game-card:hover {
+      transform: translateY(-3px);
+      border-color: #fbbf24;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .thumb-wrap {
+      width: 100%;
+      height: 110px;
+      background: #1e293b;
+      overflow: hidden;
+    }
+
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .game-info {
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .game-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f1f5f9;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .play-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: #0b0f19;
+      background: #fbbf24;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 900px) {
+      .game-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .thumb-wrap {
+        height: 95px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .game-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+      .thumb-wrap {
+        height: 85px;
+      }
+      .game-title {
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎮 গেমস কালেকশন</h1>
+      <p>সব গেম ও ছবি একই ফোল্ডারে — ছবি বা কার্ডে ক্লিক করে খেলুন</p>
+    </header>
+
+    <main class="game-grid" id="gameGrid"></main>
+  </div>
+
+  <script>
+    const gamesList = [
+      { title: "Bagh Bondi", file: "BaghBondi.html", img: "BaghBondi.jpg" },
+      { title: "Bubble", file: "bubble.html", img: "bubblebash.jpg" },
+      { title: "Carrom", file: "Carrom.html", img: "Carrom.jpg" },
+      { title: "Chess", file: "chess.html", img: "chess.jpg" },
+      { title: "Dead House", file: "DeadHouse.html", img: "DeadHouse.jpg" },
+      { title: "Ludu", file: "Ludu.html", img: "Ludu.jpg" },
+      { title: "Ourbd Xonix", file: "OurbdXonix.html", img: "OurbdXonix.jpg" },
+      { title: "Racing Game", file: "RACING GAM.html", img: "RACING GAM.jpg" },
+      { title: "Snake", file: "Snake.html", img: "Snake.png" },
+      { title: "Snake 3", file: "snake3.html", img: "Snake.png" },
+      { title: "Space War", file: "SpaceWar.html", img: "SpaceWar.jpg" },
+      { title: "Superman vs Robot", file: "supermanvsRobot.html", img: "supermanvsRobot.jpg" },
+      { title: "Tetris Deluxe", file: "Tetris Deluxe.html", img: "Tetris Deluxe.jpg" }
+    ];
+
+    const grid = document.getElementById("gameGrid");
+
+    gamesList.forEach((game, index) => {
+      const card = document.createElement("a");
+      card.className = "game-card";
+      card.href = game.file;
+
+      const num = String(index + 1).padStart(2, "0");
+      card.innerHTML = `
+        <div class="thumb-wrap">
+          <img src="${game.img}" alt="${game.title}" loading="lazy" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22150%22><rect width=%22300%22 height=%22150%22 fill=%22%231e293b%22/><text x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%2394a3b8%22 font-family=%22sans-serif%22 font-size=%2214%22>${encodeURIComponent(game.title)} (${num})</text></svg>'" />
+        </div>
+        <div class="game-info">
+          <span class="game-title">${game.title}</span>
+          <span class="play-tag">খেলুন ▶</span>
+        </div>
+      `;
+
+      grid.appendChild(card);
+    });
+  </script>
+</body>
+</html>

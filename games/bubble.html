@@ -1,0 +1,2094 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Bubble Bash — Deluxe Edition</title>
+<style>
+  :root {
+    --ink: #ffffff;
+    --panel: rgba(15, 23, 42, 0.86);
+    --panel-border: rgba(255, 255, 255, 0.16);
+    --accent: #ff477e;
+    --accent2: #ffb703;
+    --cyan: #00f5d4;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #070b19;
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Noto Sans Bengali", "Hind Siliguri", "Segoe UI", sans-serif;
+    overscroll-behavior: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #game-shell {
+    position: relative;
+    width: 100vw;
+    height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 30%, #1b2845 0%, #070b19 100%);
+  }
+  #stage-box {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: 500px;
+    max-height: 100dvh;
+    aspect-ratio: 3 / 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+    overflow: hidden;
+  }
+  @media (min-aspect-ratio: 3/4) {
+    #stage-box {
+      width: auto;
+      height: 100dvh;
+    }
+  }
+  @media (max-aspect-ratio: 3/4) {
+    #stage-box {
+      width: 100vw;
+      height: auto;
+      max-height: 100dvh;
+    }
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    border-radius: 0;
+  }
+  @media (min-width: 520px) {
+    canvas, .overlay {
+      border-radius: 18px;
+    }
+  }
+  /* Top Floating Controls */
+  .top-controls {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 20;
+    display: flex;
+    gap: 6px;
+  }
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(15, 23, 42, 0.72);
+    backdrop-filter: blur(6px);
+    color: #fff;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  .icon-btn:active { transform: scale(0.92); }
+  .icon-btn.muted { opacity: 0.52; }
+
+  /* Overlays */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    background: linear-gradient(180deg, rgba(10, 15, 34, 0.88) 0%, rgba(18, 12, 42, 0.94) 100%);
+    backdrop-filter: blur(8px);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 16px;
+    text-align: center;
+    animation: fadeIn 0.25s ease;
+  }
+  .overlay.show { display: flex; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.97); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  /* Title Screen specific */
+  #screen-title {
+    background: transparent;
+    backdrop-filter: none;
+    justify-content: flex-end;
+    padding-bottom: 24px;
+  }
+  .menu-card {
+    width: 100%;
+    max-width: 340px;
+    background: rgba(12, 18, 38, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 20px;
+    padding: 16px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.55);
+  }
+  .btn-primary {
+    width: 100%;
+    padding: 12px 18px;
+    border: none;
+    border-radius: 14px;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 800;
+    color: #fff;
+    background: linear-gradient(135deg, #ff477e 0%, #ff7096 50%, #ff9e00 100%);
+    box-shadow: 0 6px 20px rgba(255, 71, 126, 0.45);
+    cursor: pointer;
+    margin-bottom: 10px;
+    transition: transform 0.12s ease;
+  }
+  .btn-primary:active { transform: scale(0.96); }
+  .menu-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .btn-sub {
+    padding: 10px 6px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-sub:active { transform: scale(0.95); }
+
+  .modal-box {
+    width: 100%;
+    max-width: 360px;
+    max-height: 88%;
+    overflow-y: auto;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 20px;
+    padding: 18px 16px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+  }
+  .modal-box h2 {
+    margin: 0 0 10px;
+    font-size: 22px;
+    background: linear-gradient(90deg, #ffd166, #ff477e);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .stages-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .stage-card {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 12px;
+    padding: 10px 8px;
+    cursor: pointer;
+    text-align: center;
+    transition: transform 0.12s ease, border-color 0.15s;
+  }
+  .stage-card:active { transform: scale(0.96); }
+  .stage-card.locked {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .stage-card .st-num {
+    font-size: 12px;
+    color: #90e0ef;
+    font-weight: 700;
+  }
+  .stage-card .st-name {
+    font-size: 13px;
+    font-weight: 800;
+    margin: 2px 0;
+  }
+  .stage-card .st-stars {
+    font-size: 14px;
+    color: #ffd166;
+    letter-spacing: 2px;
+  }
+
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    margin: 8px 0;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.07);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .toggle-btn {
+    padding: 6px 14px;
+    border-radius: 8px;
+    border: none;
+    font: inherit;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    background: #06d6a0;
+    color: #071318;
+  }
+  .toggle-btn.off {
+    background: #475569;
+    color: #e2e8f0;
+  }
+
+  .howto-list {
+    text-align: left;
+    font-size: 13px;
+    line-height: 1.55;
+    padding-left: 18px;
+    margin: 8px 0 14px;
+    color: #e2e8f0;
+  }
+  .howto-list li { margin-bottom: 6px; }
+
+  .stars-big {
+    font-size: 36px;
+    margin: 8px 0;
+    letter-spacing: 6px;
+    text-shadow: 0 4px 16px rgba(255, 209, 102, 0.6);
+  }
+  .stat-summary {
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 10px;
+    margin: 10px 0 14px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+  }
+  .btn-row button {
+    flex: 1;
+    padding: 11px 10px;
+    border-radius: 12px;
+    border: none;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.16);
+  }
+  .btn-row button.accent {
+    background: linear-gradient(135deg, #ff477e, #ff9e00);
+  }
+  .dev-badge {
+    margin-top: 10px;
+    font-size: 11px;
+    color: #94a3b8;
+    letter-spacing: 0.4px;
+  }
+</style>
+</head>
+<body>
+<div id="game-shell">
+  <div id="stage-box">
+    <canvas id="cv" aria-label="Bubble Bash গেম বোর্ড"></canvas>
+
+    <!-- Floating Quick Controls -->
+    <div class="top-controls" id="hud-controls" style="display:none;">
+      <button class="icon-btn" id="btn-sfx" title="সাউন্ড ইফেক্ট">🔊</button>
+      <button class="icon-btn" id="btn-bgm" title="ব্যাকগ্রাউন্ড মিউজিক">🎵</button>
+      <button class="icon-btn" id="btn-pause" title="পজ">⏸️</button>
+    </div>
+
+    <!-- 1. Title / Main Menu Overlay (Canvas draws scenic title banner behind it) -->
+    <div class="overlay show" id="screen-title">
+      <div class="menu-card">
+        <button class="btn-primary" id="btn-play-now">▶ খেলা শুরু করুন (Play)</button>
+        <div class="menu-grid">
+          <button class="btn-sub" id="btn-open-levels">🗺️ স্টেজ</button>
+          <button class="btn-sub" id="btn-open-howto">📖 নিয়ম</button>
+          <button class="btn-sub" id="btn-open-settings">⚙️ সেটিংস</button>
+        </div>
+        <div class="dev-badge">Developer: facebook.com/azmilon</div>
+      </div>
+    </div>
+
+    <!-- 2. Stage Selection Overlay -->
+    <div class="overlay" id="screen-levels">
+      <div class="modal-box">
+        <h2>🗺️ স্টেজ নির্বাচন (৮টি অধ্যায়)</h2>
+        <div style="font-size:12px; color:#cbd5e1;">সর্বোচ্চ স্কোর: <b id="menu-best">0</b> | মোট স্টার: <b id="menu-stars">0/24</b></div>
+        <div class="stages-grid" id="stages-container"></div>
+        <div class="btn-row">
+          <button id="btn-levels-back">⬅ ফিরে যান</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. How to Play Overlay -->
+    <div class="overlay" id="screen-howto">
+      <div class="modal-box">
+        <h2>📖 খেলার নিয়ম ও মেকানিক্স</h2>
+        <ul class="howto-list">
+          <li><b>নিশানা ও শুট:</b> আঙুল বা মাউস টেনে নিশানা করুন এবং ছেড়ে দিলে বাবল ছুটবে। কিবোর্ডে <b>← →</b> ও <b>Space</b> ব্যবহার করা যাবে।</li>
+          <li><b>রং পরিবর্তন:</b> লঞ্চারের বাম পাশের ছোট বাবলে ট্যাপ করলে বা <b>S / Shift</b> চাপলে রং বদল হবে।</li>
+          <li><b>পাথর বাবল (🪨):</b> সাধারণ ফাটানোয় ভাঙে না, তবে উপরের সংযোগ বিচ্ছিন্ন হলে নিচে পড়ে ধ্বংস হয়!</li>
+          <li><b>বরফ বাবল (❄️):</b> প্রথম আঘাতে বরফ গলে সাধারণ বাবলে পরিণত হয়, দ্বিতীয় আঘাতে ফাটে।</li>
+          <li><b>বোমা বাবল (💣):</b> আঘাত লাগলে চারপাশের সব বাবল একসাথে বিস্ফোরিত করে!</li>
+          <li><b>রংধনু বাবল (🌈):</b> যেকোনো রঙের বাবলের সাথে মিলে চেইন রিঅ্যাকশন তৈরি করে।</li>
+          <li><b>বস কোর (👑):</b> ৫ম ও ৮ম স্টেজে বস বাবলকে বারবার আঘাত করে তার শক্তি শূন্য করতে হবে।</li>
+        </ul>
+        <div class="btn-row">
+          <button class="accent" id="btn-howto-back">বুঝেছি!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Settings Overlay -->
+    <div class="overlay" id="screen-settings">
+      <div class="modal-box">
+        <h2>⚙️ গেম সেটিংস</h2>
+        <div class="setting-row">
+          <span>🔊 সাউন্ড ইফেক্ট (SFX)</span>
+          <button class="toggle-btn" id="set-sfx">চালু (ON)</button>
+        </div>
+        <div class="setting-row">
+          <span>🎵 ব্যাকগ্রাউন্ড মিউজিক (BGM)</span>
+          <button class="toggle-btn" id="set-bgm">চালু (ON)</button>
+        </div>
+        <div class="setting-row">
+          <span>📳 ভাইব্রেশন / স্ক্রিন শেক</span>
+          <button class="toggle-btn" id="set-shake">চালু (ON)</button>
+        </div>
+        <div class="setting-row">
+          <span>🗑️ গেমের অগ্রগতি রিসেট</span>
+          <button class="toggle-btn off" id="set-reset">রিসেট</button>
+        </div>
+        <div class="btn-row" style="margin-top:14px;">
+          <button class="accent" id="btn-settings-back">সংরক্ষণ ও ফিরে যান</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Pause Overlay -->
+    <div class="overlay" id="screen-pause">
+      <div class="modal-box">
+        <h2>⏸️ গেম বিরতি (Paused)</h2>
+        <p style="font-size:13px; color:#cbd5e1; margin-bottom:14px;">বর্তমান স্টেজ: <b id="pause-stage-name"></b></p>
+        <div class="btn-row" style="flex-direction:column; gap:10px;">
+          <button class="accent" id="btn-resume">▶ খেলা চালিয়ে যান</button>
+          <button id="btn-restart-stage">🔄 স্টেজ রিস্টার্ট করুন</button>
+          <button id="btn-quit-home">🏠 মূল মেনুতে ফিরুন</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Victory / Game Over Overlay -->
+    <div class="overlay" id="screen-end">
+      <div class="modal-box">
+        <h2 id="end-title">দারুণ জয়!</h2>
+        <div class="stars-big" id="end-stars">⭐⭐⭐</div>
+        <div class="stat-summary" id="end-stats"></div>
+        <div class="btn-row">
+          <button id="btn-end-home">🏠 মেনু</button>
+          <button id="btn-end-retry">🔄 আবার</button>
+          <button class="accent" id="btn-end-next">পরের স্টেজ ➡</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+     1. STORAGE & CONFIGURATION
+  ========================================================= */
+  const STORAGE_KEY = 'bubbleBashDeluxe_azmilon_v1';
+  const defaultSave = {
+    unlockedStage: 1,
+    stars: {},       // { "1": 3, "2": 2 ... }
+    bestScore: 0,
+    settings: { sfx: true, bgm: true, shake: true },
+    tutorialSeen: false
+  };
+
+  let saveData = loadSave();
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          unlockedStage: Math.max(1, Math.min(8, parsed.unlockedStage || 1)),
+          stars: parsed.stars || {},
+          bestScore: parsed.bestScore || 0,
+          settings: Object.assign({ sfx: true, bgm: true, shake: true }, parsed.settings || {}),
+          tutorialSeen: !!parsed.tutorialSeen
+        };
+      }
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(defaultSave));
+  }
+  function persistSave() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData)); } catch (e) {}
+  }
+
+  /* =========================================================
+     2. STAGES & UNIQUE MECHANICS (8 SCENIC STAGES)
+  ========================================================= */
+  const STAGES = [
+    {
+      id: 1,
+      name: 'স্বপ্নের বাগান',
+      subtitle: 'মৌলিক বাবল শুটিং ও টিউটোরিয়াল',
+      sky: ['#1e3c72', '#2a5298', '#ff9a9e'],
+      hill1: '#1b4332', hill2: '#2d6a4f',
+      accent: '#ff477e',
+      colors: 4, rows: 5, shotLimit: 32, rowDropInterval: 7,
+      mechanic: 'tutorial',
+      bgmTempo: 120, bgmScale: [261.63, 293.66, 329.63, 392.00, 440.00, 523.25]
+    },
+    {
+      id: 2,
+      name: 'সূর্যাস্তের সৈকত',
+      subtitle: 'চ্যালেঞ্জ: রঙিন বোমা বাবল (💣)',
+      sky: ['#3a1c71', '#d76d77', '#ffaf7b'],
+      hill1: '#4a1942', hill2: '#893168',
+      accent: '#ffbe0b',
+      colors: 4, rows: 6, shotLimit: 34, rowDropInterval: 6,
+      mechanic: 'bombs',
+      bgmTempo: 128, bgmScale: [293.66, 329.63, 369.99, 440.00, 493.88, 587.33]
+    },
+    {
+      id: 3,
+      name: 'নীল হ্রদের উপত্যকা',
+      subtitle: 'চ্যালেঞ্জ: বরফ জমা বাবল (❄️)',
+      sky: ['#0f2027', '#203a43', '#2c5364'],
+      hill1: '#102a43', hill2: '#243b53',
+      accent: '#00f5d4',
+      colors: 5, rows: 6, shotLimit: 36, rowDropInterval: 6,
+      mechanic: 'ice',
+      bgmTempo: 112, bgmScale: [246.94, 293.66, 329.63, 369.99, 440.00, 493.88]
+    },
+    {
+      id: 4,
+      name: 'প্রাচীন পাথুরে গুহা',
+      subtitle: 'চ্যালেঞ্জ: অটুট পাথর বাবল (🪨)',
+      sky: ['#232526', '#414345', '#614385'],
+      hill1: '#1f1c2c', hill2: '#3b3355',
+      accent: '#f77f00',
+      colors: 5, rows: 7, shotLimit: 38, rowDropInterval: 6,
+      mechanic: 'stones',
+      bgmTempo: 118, bgmScale: [220.00, 261.63, 293.66, 329.63, 392.00, 440.00]
+    },
+    {
+      id: 5,
+      name: 'অরণ্যের প্রহরী (বস)',
+      subtitle: 'বস ফাইট: মেগা কোর ধ্বংস করুন!',
+      sky: ['#093028', '#237a57', '#71b280'],
+      hill1: '#081c15', hill2: '#1b4332',
+      accent: '#80ed99',
+      colors: 5, rows: 6, shotLimit: 42, rowDropInterval: 7,
+      mechanic: 'boss1', bossHp: 8,
+      bgmTempo: 142, bgmScale: [196.00, 233.08, 261.63, 293.66, 349.23, 392.00]
+    },
+    {
+      id: 6,
+      name: 'রংধনু মেঘরাজ্য',
+      subtitle: 'চ্যালেঞ্জ: রংধনু বাবল ও ঘূর্ণি বাতাস',
+      sky: ['#4b6cb7', '#182848', '#8e54e9'],
+      hill1: '#2b2d42', hill2: '#4a4e69',
+      accent: '#ff70a6',
+      colors: 6, rows: 7, shotLimit: 40, rowDropInterval: 5,
+      mechanic: 'wind_rainbow',
+      bgmTempo: 132, bgmScale: [261.63, 329.63, 392.00, 493.88, 523.25, 659.25]
+    },
+    {
+      id: 7,
+      name: 'আগ্নেয়গিরির শিখর',
+      subtitle: 'চ্যালেঞ্জ: পাথর, বরফ ও দ্রুত সারি পতন',
+      sky: ['#200122', '#6f0000', '#cb2d3e'],
+      hill1: '#2b0909', hill2: '#590d22',
+      accent: '#ffd166',
+      colors: 6, rows: 8, shotLimit: 44, rowDropInterval: 5,
+      mechanic: 'volcano',
+      bgmTempo: 146, bgmScale: [220.00, 246.94, 261.63, 329.63, 349.23, 440.00]
+    },
+    {
+      id: 8,
+      name: 'মহাকাশ দুর্গ (ফাইনাল বস)',
+      subtitle: 'চূড়ান্ত যুদ্ধ: গ্যালাক্সি বস কোর!',
+      sky: ['#050517', '#141e30', '#243b55'],
+      hill1: '#0b090a', hill2: '#161a1d',
+      accent: '#00bbf9',
+      colors: 6, rows: 7, shotLimit: 48, rowDropInterval: 6,
+      mechanic: 'boss2', bossHp: 12,
+      bgmTempo: 154, bgmScale: [196.00, 220.00, 261.63, 311.13, 392.00, 466.16]
+    }
+  ];
+
+  /* =========================================================
+     3. WEB AUDIO API SYNTHESIZER (SFX + PROCEDURAL BGM)
+  ========================================================= */
+  const SoundEngine = {
+    ctx: null,
+    bgmTimer: null,
+    bgmStep: 0,
+    currentTrack: 'menu',
+
+    unlock() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) this.ctx = new AudioCtx();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      this.startBGM(this.currentTrack);
+    },
+
+    playTone(freq, type, duration, vol = 0.15, slideTo = null, delay = 0) {
+      if (!saveData.settings.sfx || !this.ctx) return;
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    },
+
+    playNoise(duration, vol = 0.2) {
+      if (!saveData.settings.sfx || !this.ctx) return;
+      const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 600;
+      const gain = this.ctx.createGain();
+      gain.gain.value = vol;
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+      noise.start();
+    },
+
+    sfxShoot() { this.playTone(340, 'triangle', 0.14, 0.16, 760); },
+    sfxBounce() { this.playTone(520, 'sine', 0.07, 0.1, 680); },
+    sfxSwap() { this.playTone(440, 'sine', 0.08, 0.12, 620); },
+    sfxPop(combo = 1) {
+      const base = 420 + Math.min(combo, 10) * 55;
+      this.playTone(base, 'sine', 0.13, 0.18, base * 1.45);
+    },
+    sfxExplosion() {
+      this.playNoise(0.35, 0.28);
+      this.playTone(130, 'sawtooth', 0.32, 0.22, 38);
+    },
+    sfxCoin() {
+      this.playTone(987.77, 'sine', 0.08, 0.14, null, 0);
+      this.playTone(1318.51, 'sine', 0.18, 0.16, null, 0.07);
+    },
+    sfxPowerup() {
+      [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => this.playTone(f, 'triangle', 0.12, 0.14, null, i * 0.06));
+    },
+    sfxHit() {
+      this.playTone(190, 'sawtooth', 0.16, 0.18, 95);
+    },
+    sfxBossEntry() {
+      [146.83, 138.59, 130.81, 98.00].forEach((f, i) => this.playTone(f, 'sawtooth', 0.28, 0.2, null, i * 0.18));
+    },
+    sfxLevelUp() {
+      [523.25, 659.25, 783.99, 1046.50, 1318.51].forEach((f, i) => this.playTone(f, 'triangle', 0.18, 0.18, null, i * 0.09));
+    },
+    sfxGameOver() {
+      [392.00, 349.23, 311.13, 261.63].forEach((f, i) => this.playTone(f, 'sawtooth', 0.26, 0.16, null, i * 0.18));
+    },
+
+    startBGM(track) {
+      this.currentTrack = track;
+      if (this.bgmTimer) {
+        clearInterval(this.bgmTimer);
+        this.bgmTimer = null;
+      }
+      if (!saveData.settings.bgm || !this.ctx) return;
+
+      let tempo = 115;
+      let scale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25];
+      if (typeof track === 'number') {
+        const st = STAGES[track - 1] || STAGES[0];
+        tempo = st.bgmTempo;
+        scale = st.bgmScale;
+      }
+      const stepMs = Math.round((60 / tempo) * 1000 / 2);
+      const pattern = [0, 2, 4, 2, 3, 5, 4, 1, 0, 3, 4, 5, 2, 4, 1, 0];
+
+      this.bgmTimer = setInterval(() => {
+        if (!saveData.settings.bgm || !this.ctx || this.ctx.state !== 'running') return;
+        const idx = pattern[this.bgmStep % pattern.length];
+        const freq = scale[idx % scale.length];
+        const now = this.ctx.currentTime;
+
+        // Soft melody plucks
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = (this.bgmStep % 4 === 0) ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.045, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.24);
+
+        // Bass pulse every 4 steps
+        if (this.bgmStep % 4 === 0) {
+          const bass = this.ctx.createOscillator();
+          const bGain = this.ctx.createGain();
+          bass.type = 'sine';
+          bass.frequency.setValueAtTime(scale[0] * 0.5, now);
+          bGain.gain.setValueAtTime(0.001, now);
+          bGain.gain.linearRampToValueAtTime(0.06, now + 0.02);
+          bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          bass.connect(bGain);
+          bGain.connect(this.ctx.destination);
+          bass.start(now);
+          bass.stop(now + 0.32);
+        }
+        this.bgmStep++;
+      }, stepMs);
+    },
+
+    stopBGM() {
+      if (this.bgmTimer) {
+        clearInterval(this.bgmTimer);
+        this.bgmTimer = null;
+      }
+    }
+  };
+
+  /* =========================================================
+     4. CANVAS & GRAPHICS ENGINE
+  ========================================================= */
+  const W = 390, H = 520;
+  const R = 18.5, COLS = 10, ROWH = R * Math.sqrt(3);
+  const LIMIT_ROW = 11;
+  const DANGER_Y = 392;
+  const SX = W / 2, SY = 468, NX = 74, NY = 476;
+  const SPEED = 14.5;
+
+  const BUBBLE_PAL = [
+    { light: '#ff9ebb', mid: '#ff2a6d', dark: '#9e0031', glow: 'rgba(255,42,109,0.5)' },   // 0 Ruby
+    { light: '#ffe680', mid: '#ffaa00', dark: '#995800', glow: 'rgba(255,170,0,0.5)' },    // 1 Amber
+    { light: '#9ef0c8', mid: '#06d6a0', dark: '#026c50', glow: 'rgba(6,214,160,0.5)' },    // 2 Emerald
+    { light: '#90e0ef', mid: '#0096c7', dark: '#023e8a', glow: 'rgba(0,150,199,0.5)' },    // 3 Sapphire
+    { light: '#e0aaff', mid: '#9d4edd', dark: '#3c096c', glow: 'rgba(157,78,221,0.5)' },   // 4 Amethyst
+    { light: '#fff3b0', mid: '#f4d35e', dark: '#8c6d00', glow: 'rgba(244,211,94,0.5)' }    // 5 Sunburst
+  ];
+
+  // Special Types:
+  // type: 'normal' | 'bomb' | 'ice' | 'stone' | 'rainbow' | 'boss'
+
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = W * dpr;
+  cv.height = H * dpr;
+  ctx.scale(dpr, dpr);
+
+  /* =========================================================
+     5. GAME STATE VARIABLES
+  ========================================================= */
+  let screenMode = 'title'; // 'title' | 'play' | 'pause' | 'end'
+  let currentStageIdx = 0;  // 0..7
+  let grid = [];            // cell: null or { color, type, hp }
+  let shift = 0;
+  let score = 0;
+  let shotsLeft = 30;
+  let misses = 0;
+  let comboCount = 0;
+  let proj = null;
+  let curBubble = { color: 0, type: 'normal' };
+  let nxtBubble = { color: 1, type: 'normal' };
+  let aimAngle = -Math.PI / 2;
+  let aiming = false;
+  let particles = [];
+  let fallingBubbles = [];
+  let floatingTexts = [];
+  let bgStars = [];
+  let bgClouds = [];
+  let shakeTime = 0;
+  let shakeMag = 0;
+  let flashAlpha = 0;
+  let transitionAlpha = 0;
+  let bossEntity = null; // { r, c, hp, maxHp, pulse }
+  let windForce = 0;
+  let animTime = 0;
+
+  // Initialize ambient scenic particles
+  for (let i = 0; i < 36; i++) {
+    bgStars.push({
+      x: Math.random() * W,
+      y: Math.random() * (H * 0.72),
+      r: 0.8 + Math.random() * 1.8,
+      twinkle: Math.random() * 6.28,
+      speed: 0.1 + Math.random() * 0.25
+    });
+  }
+  for (let i = 0; i < 5; i++) {
+    bgClouds.push({
+      x: Math.random() * W,
+      y: 70 + i * 55,
+      w: 80 + Math.random() * 90,
+      speed: (i % 2 === 0 ? 1 : -1) * (0.15 + Math.random() * 0.2)
+    });
+  }
+
+  /* =========================================================
+     6. HEX GRID HELPERS
+  ========================================================= */
+  function isOdd(r) { return ((r + shift) & 1) === 1; }
+  function maxCol(r) { return isOdd(r) ? COLS - 1 : COLS; }
+  function cellX(r, c) { return R + 2 + c * 2 * R + (isOdd(r) ? R : 0); }
+  function cellY(r) { return 54 + R + r * ROWH; }
+  function emptyRow() { return new Array(COLS).fill(null); }
+
+  function getCell(r, c) {
+    if (r >= 0 && r < grid.length && c >= 0 && c < maxCol(r)) return grid[r][c];
+    return null;
+  }
+  function ensureRows(n) {
+    while (grid.length <= n) grid.push(emptyRow());
+  }
+
+  function neighbors(r, c) {
+    const p = isOdd(r);
+    const list = [[r, c - 1], [r, c + 1]];
+    const cs = p ? [c, c + 1] : [c - 1, c];
+    list.push([r - 1, cs[0]], [r - 1, cs[1]], [r + 1, cs[0]], [r + 1, cs[1]]);
+    return list.filter(q => q[0] >= 0 && q[1] >= 0 && q[1] < maxCol(q[0]));
+  }
+
+  function presentColors() {
+    const set = new Set();
+    for (let r = 0; r < grid.length; r++) {
+      for (let c = 0; c < maxCol(r); c++) {
+        const cell = grid[r][c];
+        if (cell && (cell.type === 'normal' || cell.type === 'ice')) {
+          set.add(cell.color);
+        }
+      }
+    }
+    return Array.from(set);
+  }
+
+  function makeNextBubble(numColors, stage) {
+    const p = presentColors();
+    const color = p.length ? p[Math.floor(Math.random() * p.length)] : Math.floor(Math.random() * numColors);
+    let type = 'normal';
+    const roll = Math.random();
+    if (stage.mechanic === 'bombs' && roll < 0.14) type = 'bomb';
+    else if (stage.mechanic === 'wind_rainbow' && roll < 0.15) type = 'rainbow';
+    else if ((stage.id >= 5) && roll < 0.10) type = 'bomb';
+    else if ((stage.id >= 6) && roll < 0.18) type = 'rainbow';
+    return { color, type };
+  }
+
+  function syncShooterColors(numColors) {
+    const p = presentColors();
+    if (!p.length) return;
+    if (curBubble.type === 'normal' && !p.includes(curBubble.color)) {
+      curBubble.color = p[Math.floor(Math.random() * p.length)];
+    }
+    if (nxtBubble.type === 'normal' && !p.includes(nxtBubble.color)) {
+      nxtBubble.color = p[Math.floor(Math.random() * p.length)];
+    }
+  }
+
+  /* =========================================================
+     7. STAGE INITIALIZATION
+  ========================================================= */
+  function startStage(idx) {
+    currentStageIdx = idx;
+    const st = STAGES[idx];
+    grid = [];
+    shift = 0;
+    score = 0;
+    shotsLeft = st.shotLimit;
+    misses = 0;
+    comboCount = 0;
+    proj = null;
+    particles = [];
+    fallingBubbles = [];
+    floatingTexts = [];
+    bossEntity = null;
+    windForce = 0;
+    aiming = false;
+    aimAngle = -Math.PI / 2;
+    transitionAlpha = 1;
+
+    for (let r = 0; r < st.rows; r++) {
+      const row = emptyRow();
+      const mc = maxCol(r);
+      for (let c = 0; c < mc; c++) {
+        // Boss placement in center for boss stages
+        if ((st.mechanic === 'boss1' || st.mechanic === 'boss2') && r === 1 && c === Math.floor(mc / 2)) {
+          row[c] = { color: 0, type: 'boss', hp: st.bossHp };
+          bossEntity = { r, c, hp: st.bossHp, maxHp: st.bossHp, pulse: 0 };
+          continue;
+        }
+        // Leave slight decorative gaps in lower rows
+        if (r === st.rows - 1 && (c === 0 || c === mc - 1)) continue;
+
+        const color = Math.floor(Math.random() * st.colors);
+        let type = 'normal';
+        let hp = 1;
+
+        if (st.mechanic === 'bombs' && r === 2 && (c === 2 || c === mc - 3)) {
+          type = 'bomb';
+        } else if (st.mechanic === 'ice' && r >= 2 && (c % 3 === 1)) {
+          type = 'ice'; hp = 2;
+        } else if (st.mechanic === 'stones' && r === 3 && (c === 2 || c === mc - 3)) {
+          type = 'stone'; hp = 99;
+        } else if (st.mechanic === 'volcano') {
+          if (r === 3 && (c === 2 || c === mc - 3)) { type = 'stone'; hp = 99; }
+          else if (r === 4 && c % 2 === 0) { type = 'ice'; hp = 2; }
+        } else if ((st.mechanic === 'boss1' || st.mechanic === 'boss2') && r <= 2 && Math.abs(c - Math.floor(mc / 2)) <= 1) {
+          type = 'ice'; hp = 2;
+        }
+
+        row[c] = { color, type, hp };
+      }
+      grid.push(row);
+    }
+
+    curBubble = makeNextBubble(st.colors, st);
+    nxtBubble = makeNextBubble(st.colors, st);
+
+    showOverlay(null);
+    document.getElementById('hud-controls').style.display = 'flex';
+    screenMode = 'play';
+    SoundEngine.startBGM(st.id);
+
+    if (bossEntity) {
+      SoundEngine.sfxBossEntry();
+      addFloatingText(W / 2, 160, '👑 বস আবির্ভাব!', '#ffd166', 22);
+      triggerShake(8, 0.4);
+    } else {
+      addFloatingText(W / 2, 220, `স্টেজ ${st.id}: ${st.name}`, '#ffffff', 20);
+    }
+  }
+
+  /* =========================================================
+     8. EFFECTS, PARTICLES & FLOATING TEXT
+  ========================================================= */
+  function triggerShake(mag, dur) {
+    if (!saveData.settings.shake) return;
+    shakeMag = mag;
+    shakeTime = dur;
+  }
+
+  function spawnParticles(x, y, colorIdx, count = 12, isSpark = false) {
+    const pal = BUBBLE_PAL[colorIdx % BUBBLE_PAL.length];
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = (isSpark ? 2.5 : 1.5) + Math.random() * 4.2;
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 0.8,
+        r: isSpark ? (2 + Math.random() * 2.5) : (3 + Math.random() * 3.5),
+        life: 1,
+        decay: 0.022 + Math.random() * 0.02,
+        color: i % 2 === 0 ? pal.light : pal.mid,
+        spark: isSpark
+      });
+    }
+  }
+
+  function addFloatingText(x, y, text, color = '#ffd166', size = 16) {
+    floatingTexts.push({ x, y, text, color, size, life: 1, vy: -1.1 });
+  }
+
+  /* =========================================================
+     9. CORE GAMEPLAY MECHANICS
+  ========================================================= */
+  function collidesWithGrid(x, y) {
+    for (let r = 0; r < grid.length; r++) {
+      for (let c = 0; c < maxCol(r); c++) {
+        const cell = grid[r][c];
+        if (!cell) continue;
+        const rad = cell.type === 'boss' ? R * 1.45 : R;
+        const dx = x - cellX(r, c);
+        const dy = y - cellY(r);
+        if (dx * dx + dy * dy < (R + rad - 3.5) * (R + rad - 3.5)) {
+          return { r, c, cell };
+        }
+      }
+    }
+    return null;
+  }
+
+  function snapToGrid(x, y, bubble) {
+    const r0 = Math.round((y - 54 - R) / ROWH);
+    let bestD = 1e9;
+    let bestPos = null;
+
+    for (let r = Math.max(0, r0 - 1); r <= r0 + 1; r++) {
+      ensureRows(r);
+      for (let c = 0; c < maxCol(r); c++) {
+        if (grid[r][c]) continue;
+        const hasSupport = (r === 0) || neighbors(r, c).some(q => getCell(q[0], q[1]) !== null);
+        if (!hasSupport) continue;
+        const dx = x - cellX(r, c);
+        const dy = y - cellY(r);
+        const d = dx * dx + dy * dy;
+        if (d < bestD) {
+          bestD = d;
+          bestPos = [r, c];
+        }
+      }
+    }
+    if (!bestPos) {
+      ensureRows(0);
+      bestPos = [0, 0];
+    }
+    const placedType = bubble.type === 'rainbow' ? 'normal' : bubble.type;
+    grid[bestPos[0]][bestPos[1]] = { color: bubble.color, type: placedType, hp: 1 };
+    return bestPos;
+  }
+
+  function explodeBombAt(centerR, centerC) {
+    SoundEngine.sfxExplosion();
+    triggerShake(10, 0.35);
+    flashAlpha = 0.45;
+    let destroyed = 0;
+    const toCheck = [[centerR, centerC], ...neighbors(centerR, centerC)];
+    // Expand 2 rings for mega blast
+    const ring2 = [];
+    toCheck.forEach(p => neighbors(p[0], p[1]).forEach(n => ring2.push(n)));
+    const all = [...toCheck, ...ring2];
+
+    all.forEach(([r, c]) => {
+      const cell = getCell(r, c);
+      if (!cell) return;
+      if (cell.type === 'boss') {
+        damageBoss(r, c, 2);
+      } else {
+        spawnParticles(cellX(r, c), cellY(r), cell.color, 14, true);
+        grid[r][c] = null;
+        destroyed++;
+      }
+    });
+    if (destroyed > 0) {
+      const pts = destroyed * 25;
+      score += pts;
+      addFloatingText(cellX(centerR, centerC), cellY(centerR), `💥 বোমা! +${pts}`, '#ffbe0b', 18);
+    }
+  }
+
+  function damageBoss(r, c, dmg = 1) {
+    const cell = getCell(r, c);
+    if (!cell || cell.type !== 'boss') return;
+    cell.hp -= dmg;
+    if (bossEntity) {
+      bossEntity.hp = Math.max(0, cell.hp);
+      bossEntity.pulse = 1;
+    }
+    SoundEngine.sfxHit();
+    triggerShake(7, 0.25);
+    spawnParticles(cellX(r, c), cellY(r), 0, 16, true);
+
+    if (cell.hp <= 0) {
+      grid[r][c] = null;
+      bossEntity = null;
+      SoundEngine.sfxExplosion();
+      flashAlpha = 0.6;
+      score += 500;
+      addFloatingText(cellX(r, c), cellY(r), '👑 বস পরাজিত! +500', '#06d6a0', 20);
+    } else {
+      addFloatingText(cellX(r, c), cellY(r) - 15, `বস HP: ${cell.hp}`, '#ff477e', 16);
+    }
+  }
+
+  function handleLanding() {
+    const st = STAGES[currentStageIdx];
+    const hitInfo = collidesWithGrid(proj.x, proj.y);
+    const shotBubble = { color: proj.color, type: proj.type };
+    proj = null;
+
+    // Direct hit on Boss or Bomb
+    if (hitInfo) {
+      if (hitInfo.cell.type === 'boss') {
+        damageBoss(hitInfo.r, hitInfo.c, shotBubble.type === 'bomb' ? 3 : 1);
+        dropDisconnected();
+        checkEndConditions();
+        return;
+      }
+      if (hitInfo.cell.type === 'bomb' || shotBubble.type === 'bomb') {
+        if (hitInfo.cell.type === 'bomb') grid[hitInfo.r][hitInfo.c] = null;
+        explodeBombAt(hitInfo.r, hitInfo.c);
+        dropDisconnected();
+        checkEndConditions();
+        return;
+      }
+    }
+
+    const pos = snapToGrid(
+      hitInfo ? hitInfo.cell ? cellX(hitInfo.r, hitInfo.c) + (Math.random() - 0.5) * 12 : SX : SX,
+      hitInfo ? cellY(hitInfo.r) + ROWH * 0.7 : 54 + R,
+      shotBubble
+    );
+
+    if (pos[0] >= LIMIT_ROW) {
+      endStage(false, 'বাবল বিপদসীমা অতিক্রম করেছে!');
+      return;
+    }
+
+    // Check matching group
+    const targetColor = shotBubble.color;
+    const isRainbow = shotBubble.type === 'rainbow';
+    let matchedGroup = [];
+
+    if (isRainbow) {
+      // Rainbow matches any adjacent color group
+      const adjColors = new Set();
+      neighbors(pos[0], pos[1]).forEach(n => {
+        const c = getCell(n[0], n[1]);
+        if (c && (c.type === 'normal' || c.type === 'ice')) adjColors.add(c.color);
+      });
+      matchedGroup.push(pos);
+      adjColors.forEach(col => {
+        const grp = findColorCluster(pos[0], pos[1], col);
+        grp.forEach(g => {
+          if (!matchedGroup.some(m => m[0] === g[0] && m[1] === g[1])) matchedGroup.push(g);
+        });
+      });
+    } else {
+      matchedGroup = findColorCluster(pos[0], pos[1], targetColor);
+    }
+
+    // Crack adjacent ice bubbles on match
+    if (matchedGroup.length >= 3) {
+      comboCount++;
+      SoundEngine.sfxPop(comboCount);
+      if (comboCount >= 2) SoundEngine.sfxCoin();
+
+      const iceToCrack = [];
+      matchedGroup.forEach(([r, c]) => {
+        neighbors(r, c).forEach(n => {
+          const nc = getCell(n[0], n[1]);
+          if (nc && nc.type === 'ice') iceToCrack.push(n);
+        });
+      });
+
+      matchedGroup.forEach(([r, c]) => {
+        const cell = getCell(r, c);
+        if (!cell) return;
+        if (cell.type === 'ice' && cell.hp > 1) {
+          cell.hp = 1;
+          cell.type = 'normal';
+          spawnParticles(cellX(r, c), cellY(r), 3, 8, true);
+        } else {
+          spawnParticles(cellX(r, c), cellY(r), cell.color, 10, false);
+          grid[r][c] = null;
+        }
+      });
+
+      iceToCrack.forEach(([r, c]) => {
+        const ic = getCell(r, c);
+        if (ic && ic.type === 'ice') {
+          ic.type = 'normal';
+          ic.hp = 1;
+          spawnParticles(cellX(r, c), cellY(r), 3, 8, true);
+          addFloatingText(cellX(r, c), cellY(r), '❄️ বরফ গলল!', '#90e0ef', 13);
+        }
+      });
+
+      // Damage adjacent boss if bubbles popped next to it
+      matchedGroup.forEach(([r, c]) => {
+        neighbors(r, c).forEach(n => {
+          const bc = getCell(n[0], n[1]);
+          if (bc && bc.type === 'boss') damageBoss(n[0], n[1], 1);
+        });
+      });
+
+      const basePts = matchedGroup.length * 15 * comboCount;
+      score += basePts;
+      addFloatingText(
+        cellX(pos[0], pos[1]),
+        cellY(pos[0]),
+        comboCount > 1 ? `🔥 ${comboCount}x কম্বো! +${basePts}` : `+${basePts}`,
+        comboCount > 1 ? '#ffbe0b' : '#ffffff',
+        comboCount > 1 ? 18 : 15
+      );
+
+      dropDisconnected();
+      misses = 0;
+    } else {
+      comboCount = 0;
+      misses++;
+      if (misses >= st.rowDropInterval) {
+        misses = 0;
+        dropNewTopRow();
+        if (screenMode !== 'play') return;
+      }
+    }
+
+    checkEndConditions();
+  }
+
+  function findColorCluster(startR, startC, color) {
+    const seen = new Set();
+    const stack = [[startR, startC]];
+    const group = [];
+    seen.add(`${startR},${startC}`);
+
+    while (stack.length) {
+      const [r, c] = stack.pop();
+      group.push([r, c]);
+      neighbors(r, c).forEach(([nr, nc]) => {
+        const key = `${nr},${nc}`;
+        if (seen.has(key)) return;
+        const cell = getCell(nr, nc);
+        if (cell && (cell.type === 'normal' || cell.type === 'ice') && cell.color === color) {
+          seen.add(key);
+          stack.push([nr, nc]);
+        }
+      });
+    }
+    return group;
+  }
+
+  function dropDisconnected() {
+    const seen = new Set();
+    const stack = [];
+    for (let c = 0; c < maxCol(0); c++) {
+      if (getCell(0, c)) {
+        stack.push([0, c]);
+        seen.add(`0,${c}`);
+      }
+    }
+    while (stack.length) {
+      const [r, c] = stack.pop();
+      neighbors(r, c).forEach(([nr, nc]) => {
+        const key = `${nr},${nc}`;
+        if (!seen.has(key) && getCell(nr, nc)) {
+          seen.add(key);
+          stack.push([nr, nc]);
+        }
+      });
+    }
+
+    let dropped = 0;
+    for (let r = 0; r < grid.length; r++) {
+      for (let c = 0; c < maxCol(r); c++) {
+        const cell = grid[r][c];
+        if (cell && !seen.has(`${r},${c}`) && cell.type !== 'boss') {
+          fallingBubbles.push({
+            x: cellX(r, c),
+            y: cellY(r),
+            vx: (Math.random() - 0.5) * 3,
+            vy: -2.2 + Math.random(),
+            color: cell.color,
+            type: cell.type
+          });
+          grid[r][c] = null;
+          dropped++;
+        }
+      }
+    }
+    if (dropped > 0) {
+      const bonus = dropped * 30;
+      score += bonus;
+      SoundEngine.sfxPowerup();
+      addFloatingText(W / 2, 260, `✨ বোনাস পতন! +${bonus}`, '#00f5d4', 18);
+    }
+  }
+
+  function dropNewTopRow() {
+    const st = STAGES[currentStageIdx];
+    const row = emptyRow();
+    grid.unshift(row);
+    shift ^= 1;
+    for (let c = 0; c < maxCol(0); c++) {
+      row[c] = { color: Math.floor(Math.random() * st.colors), type: 'normal', hp: 1 };
+    }
+    if (bossEntity) bossEntity.r++;
+    SoundEngine.sfxHit();
+    triggerShake(5, 0.2);
+    addFloatingText(W / 2, 110, '⬇️ নতুন সারি নেমেছে!', '#ff70a6', 15);
+
+    for (let r = LIMIT_ROW; r < grid.length; r++) {
+      for (let c = 0; c < maxCol(r); c++) {
+        if (grid[r][c]) {
+          endStage(false, 'বাবল নিচে নেমে এসেছে!');
+          return;
+        }
+      }
+    }
+  }
+
+  function checkEndConditions() {
+    const st = STAGES[currentStageIdx];
+    let remainingTargets = 0;
+    for (let r = 0; r < grid.length; r++) {
+      for (let c = 0; c < maxCol(r); c++) {
+        const cell = grid[r][c];
+        if (cell && cell.type !== 'stone') remainingTargets++;
+      }
+    }
+
+    if (remainingTargets === 0) {
+      const shotBonus = shotsLeft * 25;
+      score += shotBonus;
+      endStage(true, `অবশিষ্ট শট বোনাস: +${shotBonus}`);
+      return;
+    }
+
+    if (shotsLeft <= 0) {
+      endStage(false, 'আপনার সব শট শেষ হয়ে গেছে!');
+      return;
+    }
+
+    curBubble = nxtBubble;
+    nxtBubble = makeNextBubble(st.colors, st);
+    syncShooterColors(st.colors);
+  }
+
+  function endStage(won, reasonText) {
+    screenMode = 'end';
+    const st = STAGES[currentStageIdx];
+    if (score > saveData.bestScore) saveData.bestScore = score;
+
+    let earnedStars = 0;
+    if (won) {
+      SoundEngine.sfxLevelUp();
+      earnedStars = shotsLeft >= 10 ? 3 : (shotsLeft >= 4 ? 2 : 1);
+      const prevStars = saveData.stars[st.id] || 0;
+      if (earnedStars > prevStars) saveData.stars[st.id] = earnedStars;
+      if (st.id < STAGES.length && saveData.unlockedStage <= st.id) {
+        saveData.unlockedStage = st.id + 1;
+      }
+      if (st.id === 1) saveData.tutorialSeen = true;
+    } else {
+      SoundEngine.sfxGameOver();
+    }
+    persistSave();
+
+    document.getElementById('end-title').textContent = won ? `🎉 স্টেজ ${st.id} জয়!` : '😢 খেলা শেষ';
+    document.getElementById('end-stars').textContent = won
+      ? '⭐'.repeat(earnedStars) + '☆'.repeat(3 - earnedStars)
+      : '☆☆☆';
+    document.getElementById('end-stats').innerHTML = `
+      <div><b>${st.name}</b></div>
+      <div>${reasonText}</div>
+      <div>অর্জিত স্কোর: <b style="color:#ffd166;">${score}</b></div>
+      <div>সর্বোচ্চ স্কোর: <b style="color:#00f5d4;">${saveData.bestScore}</b></div>
+    `;
+    const nextBtn = document.getElementById('btn-end-next');
+    if (won && currentStageIdx < STAGES.length - 1) {
+      nextBtn.style.display = 'block';
+    } else {
+      nextBtn.style.display = 'none';
+    }
+    showOverlay('screen-end');
+  }
+
+  /* =========================================================
+     10. SHOOTING & PHYSICS UPDATE
+  ========================================================= */
+  function shootBubble() {
+    if (screenMode !== 'play' || proj || shotsLeft <= 0) return;
+    shotsLeft--;
+    SoundEngine.sfxShoot();
+    proj = {
+      x: SX,
+      y: SY,
+      vx: Math.cos(aimAngle),
+      vy: Math.sin(aimAngle),
+      color: curBubble.color,
+      type: curBubble.type
+    };
+  }
+
+  function update(dt) {
+    animTime += dt * 0.001;
+    const st = STAGES[currentStageIdx] || STAGES[0];
+
+    // Wind mechanic on stage 6+
+    if (screenMode === 'play' && (st.mechanic === 'wind_rainbow' || st.mechanic === 'boss2')) {
+      windForce = Math.sin(animTime * 1.4) * 0.012;
+    } else {
+      windForce = 0;
+    }
+
+    // Ambient clouds
+    bgClouds.forEach(cl => {
+      cl.x += cl.speed;
+      if (cl.x > W + 80) cl.x = -80;
+      if (cl.x < -80) cl.x = W + 80;
+    });
+
+    if (shakeTime > 0) shakeTime -= dt * 0.001;
+    if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - dt * 0.002);
+    if (transitionAlpha > 0) transitionAlpha = Math.max(0, transitionAlpha - dt * 0.0025);
+    if (bossEntity && bossEntity.pulse > 0) bossEntity.pulse = Math.max(0, bossEntity.pulse - dt * 0.004);
+
+    if (screenMode !== 'play') return;
+
+    // Projectile movement with sub-stepping
+    if (proj) {
+      let dist = SPEED * (dt / 16.67);
+      while (dist > 0 && proj) {
+        const step = Math.min(3.5, dist);
+        dist -= step;
+        proj.vx += windForce * (step / 4);
+        const len = Math.hypot(proj.vx, proj.vy);
+        proj.vx /= len;
+        proj.vy /= len;
+
+        proj.x += proj.vx * step;
+        proj.y += proj.vy * step;
+
+        if (proj.x <= R + 2) {
+          proj.x = R + 2;
+          proj.vx = Math.abs(proj.vx);
+          SoundEngine.sfxBounce();
+          spawnParticles(proj.x, proj.y, proj.color, 4, true);
+        } else if (proj.x >= W - R - 2) {
+          proj.x = W - R - 2;
+          proj.vx = -Math.abs(proj.vx);
+          SoundEngine.sfxBounce();
+          spawnParticles(proj.x, proj.y, proj.color, 4, true);
+        }
+
+        if (proj.y <= 54 + R || collidesWithGrid(proj.x, proj.y)) {
+          handleLanding();
+        }
+      }
+    }
+
+    // Falling bubbles
+    for (let i = fallingBubbles.length - 1; i >= 0; i--) {
+      const f = fallingBubbles[i];
+      f.vy += 0.55 * (dt / 16.67);
+      f.x += f.vx;
+      f.y += f.vy;
+      if (f.y > H + 30) fallingBubbles.splice(i, 1);
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.08;
+      p.life -= p.decay;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    // Floating texts
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.y += ft.vy;
+      ft.life -= 0.018;
+      if (ft.life <= 0) floatingTexts.splice(i, 1);
+    }
+  }
+
+  /* =========================================================
+     11. SCENIC RENDERING (TITLE BANNER + 8 STAGE WORLDS)
+  ========================================================= */
+  function drawScenicBackground(st) {
+    // Sky Gradient
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+    skyGrad.addColorStop(0, st.sky[0]);
+    skyGrad.addColorStop(0.55, st.sky[1]);
+    skyGrad.addColorStop(1, st.sky[2]);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Glowing Sun / Moon orb
+    const orbGrad = ctx.createRadialGradient(W * 0.76, 120, 6, W * 0.76, 120, 68);
+    orbGrad.addColorStop(0, 'rgba(255, 250, 220, 0.9)');
+    orbGrad.addColorStop(0.4, 'rgba(255, 214, 102, 0.35)');
+    orbGrad.addColorStop(1, 'rgba(255, 214, 102, 0)');
+    ctx.fillStyle = orbGrad;
+    ctx.beginPath();
+    ctx.arc(W * 0.76, 120, 68, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Twinkling stars
+    bgStars.forEach(s => {
+      const alpha = 0.35 + 0.55 * Math.sin(animTime * 2.5 + s.twinkle);
+      ctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Parallax soft clouds
+    bgClouds.forEach(cl => {
+      ctx.fillStyle = 'rgba(255,255,255,0.07)';
+      ctx.beginPath();
+      ctx.ellipse(cl.x, cl.y, cl.w * 0.5, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Parallax Distant Mountains / Hills
+    ctx.fillStyle = st.hill1;
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    ctx.lineTo(0, 340);
+    ctx.quadraticCurveTo(95, 275, 195, 335);
+    ctx.quadraticCurveTo(295, 385, W, 310);
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = st.hill2;
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    ctx.lineTo(0, 390);
+    ctx.quadraticCurveTo(130, 345, 250, 395);
+    ctx.quadraticCurveTo(330, 425, W, 375);
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawTitleBanner() {
+    drawScenicBackground(STAGES[0]);
+
+    // Decorative floating glossy bubbles on title background
+    const decoBubbles = [
+      { x: 65, y: 105, r: 28, c: 0 },
+      { x: 325, y: 95, r: 24, c: 3 },
+      { x: 52, y: 245, r: 20, c: 2 },
+      { x: 338, y: 235, r: 26, c: 4 },
+      { x: 195, y: 68, r: 18, c: 1 }
+    ];
+    decoBubbles.forEach((b, idx) => {
+      const bobY = b.y + Math.sin(animTime * 2 + idx) * 7;
+      drawSingleBubble(b.x, bobY, b.c, b.r, 'normal', 1);
+    });
+
+    // Center Emblem Card
+    ctx.save();
+    const cardY = 128;
+    const grad = ctx.createLinearGradient(0, cardY, 0, cardY + 145);
+    grad.addColorStop(0, 'rgba(15, 23, 42, 0.72)');
+    grad.addColorStop(1, 'rgba(30, 27, 75, 0.85)');
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.lineWidth = 2;
+    roundRect(ctx, 28, cardY, W - 56, 146, 24);
+    ctx.fill();
+    ctx.stroke();
+
+    // Game Title with Neon Glow
+    ctx.textAlign = 'center';
+    ctx.shadowColor = '#ff477e';
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = '#ffd166';
+    ctx.font = '900 38px system-ui, sans-serif';
+    ctx.fillText('BUBBLE BASH', W / 2, cardY + 56);
+
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#90e0ef';
+    ctx.font = '700 14px system-ui, "Noto Sans Bengali", sans-serif';
+    ctx.fillText('✨ রঙিন বাবল অ্যাডভেঞ্চার • ৮টি স্টেজ ✨', W / 2, cardY + 86);
+
+    // Developer Credit Badge inside Title Graphic
+    ctx.fillStyle = 'rgba(255, 71, 126, 0.25)';
+    roundRect(ctx, 68, cardY + 102, W - 136, 28, 14);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 13px system-ui, sans-serif';
+    ctx.fillText('Developer: facebook.com/azmilon', W / 2, cardY + 120);
+    ctx.restore();
+  }
+
+  function drawSingleBubble(x, y, colorIdx, r, type = 'normal', hp = 1) {
+    ctx.save();
+    if (type === 'boss') {
+      const br = r * 1.42;
+      const pulse = bossEntity ? bossEntity.pulse * 5 : 0;
+      const g = ctx.createRadialGradient(x - br * 0.3, y - br * 0.3, br * 0.1, x, y, br + pulse);
+      g.addColorStop(0, '#ffccd5');
+      g.addColorStop(0.5, '#ff0a54');
+      g.addColorStop(1, '#590d22');
+      ctx.shadowColor = '#ff0a54';
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, br, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.font = '20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('👑', x, y - 3);
+      ctx.fillStyle = '#fff';
+      ctx.font = '800 11px system-ui, sans-serif';
+      ctx.fillText(`HP:${hp}`, x, y + 14);
+      ctx.restore();
+      return;
+    }
+
+    if (type === 'stone') {
+      const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, 2, x, y, r);
+      g.addColorStop(0, '#cbd5e1');
+      g.addColorStop(0.6, '#64748b');
+      g.addColorStop(1, '#1e293b');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, r - 1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    if (type === 'rainbow') {
+      const g = ctx.createLinearGradient(x - r, y - r, x + r, y + r);
+      g.addColorStop(0, '#ff477e');
+      g.addColorStop(0.33, '#ffd166');
+      g.addColorStop(0.66, '#06d6a0');
+      g.addColorStop(1, '#3a86ff');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, r - 1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = '14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🌈', x, y + 1);
+      ctx.restore();
+      return;
+    }
+
+    const pal = BUBBLE_PAL[colorIdx % BUBBLE_PAL.length];
+    const grad = ctx.createRadialGradient(x - r * 0.35, y - r * 0.38, r * 0.08, x, y, r);
+    grad.addColorStop(0, pal.light);
+    grad.addColorStop(0.68, pal.mid);
+    grad.addColorStop(1, pal.dark);
+
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(x, y, r - 1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Glossy highlight
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.58)';
+    ctx.beginPath();
+    ctx.ellipse(x - r * 0.32, y - r * 0.38, r * 0.25, r * 0.14, -0.55, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rim light
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    if (type === 'bomb') {
+      ctx.font = '15px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('💣', x, y + 1);
+    } else if (type === 'ice') {
+      ctx.fillStyle = 'rgba(202, 240, 248, 0.48)';
+      ctx.beginPath();
+      ctx.arc(x, y, r - 1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawAimTrajectory() {
+    let x = SX, y = SY;
+    let vx = Math.cos(aimAngle);
+    let vy = Math.sin(aimAngle);
+    const pal = curBubble.type === 'rainbow'
+      ? '#00f5d4'
+      : BUBBLE_PAL[curBubble.color % BUBBLE_PAL.length].light;
+
+    ctx.save();
+    for (let step = 0; step < 260; step++) {
+      vx += windForce * (4 / 4);
+      const len = Math.hypot(vx, vy);
+      vx /= len;
+      vy /= len;
+      x += vx * 4;
+      y += vy * 4;
+
+      if (x <= R + 2) { x = R + 2; vx = Math.abs(vx); }
+      if (x >= W - R - 2) { x = W - R - 2; vx = -Math.abs(vx); }
+      if (y <= 54 + R || collidesWithGrid(x, y)) break;
+
+      if (step % 4 === 0) {
+        ctx.fillStyle = pal;
+        ctx.globalAlpha = Math.max(0.15, 0.85 - step / 280);
+        ctx.beginPath();
+        ctx.arc(x, y, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawHUD(st) {
+    // Top translucent bar
+    ctx.fillStyle = 'rgba(10, 15, 34, 0.72)';
+    ctx.fillRect(0, 0, W, 48);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.beginPath();
+    ctx.moveTo(0, 48);
+    ctx.lineTo(W, 48);
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#90e0ef';
+    ctx.font = '700 11px system-ui, "Noto Sans Bengali", sans-serif';
+    ctx.fillText(`স্টেজ ${st.id}: ${st.name}`, 12, 18);
+
+    ctx.fillStyle = '#ffd166';
+    ctx.font = '800 15px system-ui, sans-serif';
+    ctx.fillText(`স্কোর: ${score}`, 12, 38);
+
+    // Center shots badge
+    ctx.textAlign = 'center';
+    ctx.fillStyle = shotsLeft <= 5 ? '#ff477e' : '#06d6a0';
+    ctx.font = '800 13px system-ui, "Noto Sans Bengali", sans-serif';
+    ctx.fillText(`🎯 শট: ${shotsLeft}`, W / 2 + 12, 22);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '600 11px system-ui, "Noto Sans Bengali", sans-serif';
+    ctx.fillText(`সারি: ${Math.max(0, st.rowDropInterval - misses)}`, W / 2 + 12, 39);
+
+    // Wind indicator if active
+    if (Math.abs(windForce) > 0.001) {
+      ctx.fillStyle = '#90e0ef';
+      ctx.font = '700 11px system-ui, "Noto Sans Bengali", sans-serif';
+      ctx.fillText(windForce > 0 ? '🌬️ বাতাস ➡' : '⬅ বাতাস 🌬️', W / 2, 66);
+    }
+
+    // First Stage Interactive Tutorial Banner
+    if (st.id === 1 && !saveData.tutorialSeen && shotsLeft > st.shotLimit - 3) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+      roundRect(ctx, 24, 332, W - 48, 44, 12);
+      ctx.fill();
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.font = '600 12px system-ui, "Noto Sans Bengali", sans-serif';
+      ctx.fillText('💡 আঙুল টেনে নিশানা করুন ও ছেড়ে দিন। বামের বাবলে ট্যাপে রং বদলান!', W / 2, 358);
+    }
+  }
+
+  function render() {
+    ctx.save();
+    if (shakeTime > 0) {
+      const dx = (Math.random() - 0.5) * shakeMag;
+      const dy = (Math.random() - 0.5) * shakeMag;
+      ctx.translate(dx, dy);
+    }
+
+    if (screenMode === 'title') {
+      drawTitleBanner();
+      ctx.restore();
+      return;
+    }
+
+    const st = STAGES[currentStageIdx] || STAGES[0];
+    drawScenicBackground(st);
+
+    // Danger line
+    ctx.strokeStyle = 'rgba(255, 71, 126, 0.72)';
+    ctx.setLineDash([7, 6]);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, DANGER_Y);
+    ctx.lineTo(W, DANGER_Y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Grid Bubbles
+    for (let r = 0; r < grid.length; r++) {
+      for (let c = 0; c < maxCol(r); c++) {
+        const cell = grid[r][c];
+        if (cell) drawSingleBubble(cellX(r, c), cellY(r), cell.color, R, cell.type, cell.hp);
+      }
+    }
+
+    // Falling Bubbles
+    fallingBubbles.forEach(f => drawSingleBubble(f.x, f.y, f.color, R, f.type, 1));
+
+    // Aim trajectory
+    if (screenMode === 'play' && !proj) drawAimTrajectory();
+
+    // Launcher Base Platform
+    ctx.save();
+    ctx.translate(SX, SY);
+    ctx.rotate(aimAngle + Math.PI / 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+    roundRect(ctx, -12, -34, 24, 34, 8);
+    ctx.fill();
+    ctx.restore();
+
+    // Decorative Launcher Ring
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(SX, SY, R + 6, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Active / Projectile Bubble
+    if (proj) {
+      drawSingleBubble(proj.x, proj.y, proj.color, R, proj.type, 1);
+    } else {
+      drawSingleBubble(SX, SY, curBubble.color, R, curBubble.type, 1);
+    }
+
+    // Next / Swap Bubble
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(NX, NY, 17, 0, Math.PI * 2);
+    ctx.stroke();
+    drawSingleBubble(NX, NY, nxtBubble.color, 13.5, nxtBubble.type, 1);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '700 10px system-ui, "Noto Sans Bengali", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('বদলান ↻', NX, NY + 27);
+
+    // Particles
+    particles.forEach(p => {
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    // Floating Texts
+    floatingTexts.forEach(ft => {
+      ctx.globalAlpha = Math.max(0, ft.life);
+      ctx.font = `800 ${ft.size}px system-ui, "Noto Sans Bengali", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0f172a';
+      ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+    });
+    ctx.globalAlpha = 1;
+
+    // HUD
+    drawHUD(st);
+
+    // Flash & Screen Transition
+    if (flashAlpha > 0) {
+      ctx.fillStyle = `rgba(255, 255, 255, ${flashAlpha})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+    if (transitionAlpha > 0) {
+      ctx.fillStyle = `rgba(7, 11, 25, ${transitionAlpha})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    ctx.restore();
+  }
+
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  /* =========================================================
+     12. INPUT HANDLING (TOUCH, MOUSE & KEYBOARD)
+  ========================================================= */
+  function getCanvasCoords(e) {
+    const rect = cv.getBoundingClientRect();
+    return [
+      ((e.clientX - rect.left) * W) / rect.width,
+      ((e.clientY - rect.top) * H) / rect.height
+    ];
+  }
+
+  function updateAimFromPoint([px, py]) {
+    let a = Math.atan2(py - SY, px - SX);
+    if (a > 0) a = px < SX ? -Math.PI + 0.18 : -0.18;
+    aimAngle = Math.max(-Math.PI + 0.18, Math.min(-0.18, a));
+  }
+
+  function swapBubbles() {
+    if (screenMode !== 'play' || proj) return;
+    const temp = curBubble;
+    curBubble = nxtBubble;
+    nxtBubble = temp;
+    SoundEngine.sfxSwap();
+  }
+
+  cv.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    SoundEngine.unlock();
+    if (screenMode !== 'play') return;
+    const pt = getCanvasCoords(e);
+    if (Math.hypot(pt[0] - NX, pt[1] - NY) < 28) {
+      swapBubbles();
+      return;
+    }
+    aiming = true;
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+    updateAimFromPoint(pt);
+  });
+
+  cv.addEventListener('pointermove', e => {
+    if (!aiming || screenMode !== 'play') return;
+    e.preventDefault();
+    updateAimFromPoint(getCanvasCoords(e));
+  });
+
+  cv.addEventListener('pointerup', e => {
+    if (!aiming) return;
+    aiming = false;
+    if (screenMode === 'play') {
+      updateAimFromPoint(getCanvasCoords(e));
+      shootBubble();
+    }
+  });
+
+  cv.addEventListener('pointercancel', () => { aiming = false; });
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+
+  document.addEventListener('keydown', e => {
+    SoundEngine.unlock();
+    if (screenMode === 'play') {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+        aimAngle = Math.max(-Math.PI + 0.18, aimAngle - 0.055);
+      } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+        aimAngle = Math.min(-0.18, aimAngle + 0.055);
+      } else if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+        e.preventDefault();
+        shootBubble();
+      } else if (e.key === 's' || e.key === 'S' || e.key === 'Shift') {
+        swapBubbles();
+      } else if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+        pauseGame();
+      }
+    }
+  });
+
+  /* =========================================================
+     13. UI & MENU NAVIGATION
+  ========================================================= */
+  function showOverlay(id) {
+    document.querySelectorAll('.overlay').forEach(el => el.classList.remove('show'));
+    if (id) document.getElementById(id).classList.add('show');
+  }
+
+  function refreshAudioIcons() {
+    const sfxBtn = document.getElementById('btn-sfx');
+    const bgmBtn = document.getElementById('btn-bgm');
+    sfxBtn.textContent = saveData.settings.sfx ? '🔊' : '🔇';
+    sfxBtn.classList.toggle('muted', !saveData.settings.sfx);
+    bgmBtn.textContent = saveData.settings.bgm ? '🎵' : '🎶';
+    bgmBtn.classList.toggle('muted', !saveData.settings.bgm);
+
+    const setSfx = document.getElementById('set-sfx');
+    const setBgm = document.getElementById('set-bgm');
+    const setShake = document.getElementById('set-shake');
+    setSfx.textContent = saveData.settings.sfx ? 'চালু (ON)' : 'বন্ধ (OFF)';
+    setSfx.classList.toggle('off', !saveData.settings.sfx);
+    setBgm.textContent = saveData.settings.bgm ? 'চালু (ON)' : 'বন্ধ (OFF)';
+    setBgm.classList.toggle('off', !saveData.settings.bgm);
+    setShake.textContent = saveData.settings.shake ? 'চালু (ON)' : 'বন্ধ (OFF)';
+    setShake.classList.toggle('off', !saveData.settings.shake);
+  }
+
+  function renderStageSelection() {
+    document.getElementById('menu-best').textContent = saveData.bestScore;
+    let totalStars = 0;
+    Object.values(saveData.stars).forEach(v => totalStars += v);
+    document.getElementById('menu-stars').textContent = `${totalStars}/${STAGES.length * 3}`;
+
+    const container = document.getElementById('stages-container');
+    container.innerHTML = '';
+    STAGES.forEach((st, idx) => {
+      const unlocked = st.id <= saveData.unlockedStage;
+      const stars = saveData.stars[st.id] || 0;
+      const card = document.createElement('div');
+      card.className = 'stage-card' + (unlocked ? '' : ' locked');
+      card.innerHTML = `
+        <div class="st-num">স্টেজ ${st.id} ${unlocked ? '' : '🔒'}</div>
+        <div class="st-name">${st.name}</div>
+        <div class="st-stars">${unlocked ? ('⭐'.repeat(stars) + '☆'.repeat(3 - stars)) : 'লক করা'}</div>
+      `;
+      if (unlocked) {
+        card.onclick = () => {
+          SoundEngine.unlock();
+          startStage(idx);
+        };
+      }
+      container.appendChild(card);
+    });
+  }
+
+  function pauseGame() {
+    if (screenMode !== 'play') return;
+    screenMode = 'pause';
+    document.getElementById('pause-stage-name').textContent = `${STAGES[currentStageIdx].id}. ${STAGES[currentStageIdx].name}`;
+    showOverlay('screen-pause');
+  }
+
+  // Button bindings
+  document.getElementById('btn-play-now').onclick = () => {
+    SoundEngine.unlock();
+    const targetIdx = Math.min(STAGES.length - 1, saveData.unlockedStage - 1);
+    startStage(targetIdx);
+  };
+  document.getElementById('btn-open-levels').onclick = () => {
+    SoundEngine.unlock();
+    renderStageSelection();
+    showOverlay('screen-levels');
+  };
+  document.getElementById('btn-levels-back').onclick = () => showOverlay('screen-title');
+  document.getElementById('btn-open-howto').onclick = () => {
+    SoundEngine.unlock();
+    showOverlay('screen-howto');
+  };
+  document.getElementById('btn-howto-back').onclick = () => showOverlay('screen-title');
+  document.getElementById('btn-open-settings').onclick = () => {
+    SoundEngine.unlock();
+    refreshAudioIcons();
+    showOverlay('screen-settings');
+  };
+  document.getElementById('btn-settings-back').onclick = () => showOverlay('screen-title');
+
+  // Audio & Settings toggles
+  function toggleSFX() {
+    SoundEngine.unlock();
+    saveData.settings.sfx = !saveData.settings.sfx;
+    persistSave();
+    refreshAudioIcons();
+  }
+  function toggleBGM() {
+    SoundEngine.unlock();
+    saveData.settings.bgm = !saveData.settings.bgm;
+    persistSave();
+    refreshAudioIcons();
+    if (saveData.settings.bgm) {
+      SoundEngine.startBGM(screenMode === 'play' ? STAGES[currentStageIdx].id : 'menu');
+    } else {
+      SoundEngine.stopBGM();
+    }
+  }
+  document.getElementById('btn-sfx').onclick = toggleSFX;
+  document.getElementById('set-sfx').onclick = toggleSFX;
+  document.getElementById('btn-bgm').onclick = toggleBGM;
+  document.getElementById('set-bgm').onclick = toggleBGM;
+  document.getElementById('set-shake').onclick = () => {
+    saveData.settings.shake = !saveData.settings.shake;
+    persistSave();
+    refreshAudioIcons();
+  };
+  document.getElementById('set-reset').onclick = () => {
+    saveData = JSON.parse(JSON.stringify(defaultSave));
+    persistSave();
+    refreshAudioIcons();
+    addFloatingText(W / 2, H / 2, 'সব তথ্য রিসেট হয়েছে!', '#ffd166', 16);
+  };
+
+  // Pause & End Screen buttons
+  document.getElementById('btn-pause').onclick = pauseGame;
+  document.getElementById('btn-resume').onclick = () => {
+    showOverlay(null);
+    screenMode = 'play';
+  };
+  document.getElementById('btn-restart-stage').onclick = () => startStage(currentStageIdx);
+  document.getElementById('btn-quit-home').onclick = () => {
+    screenMode = 'title';
+    document.getElementById('hud-controls').style.display = 'none';
+    SoundEngine.startBGM('menu');
+    showOverlay('screen-title');
+  };
+  document.getElementById('btn-end-home').onclick = () => {
+    screenMode = 'title';
+    document.getElementById('hud-controls').style.display = 'none';
+    SoundEngine.startBGM('menu');
+    showOverlay('screen-title');
+  };
+  document.getElementById('btn-end-retry').onclick = () => startStage(currentStageIdx);
+  document.getElementById('btn-end-next').onclick = () => {
+    if (currentStageIdx < STAGES.length - 1) startStage(currentStageIdx + 1);
+  };
+
+  /* =========================================================
+     14. MAIN 60 FPS GAME LOOP
+  ========================================================= */
+  refreshAudioIcons();
+  let lastTime = 0;
+  function gameLoop(timestamp) {
+    const dt = Math.min(50, timestamp - (lastTime || timestamp));
+    lastTime = timestamp;
+    update(dt);
+    render();
+    requestAnimationFrame(gameLoop);
+  }
+  requestAnimationFrame(gameLoop);
+})();
+</script>
+</body>
+</html>

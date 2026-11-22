@@ -1,0 +1,1780 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Snake III — Deluxe Edition</title>
+<style>
+  :root {
+    --ink: #ffffff;
+    --panel: rgba(11, 22, 16, 0.90);
+    --panel-border: rgba(124, 252, 0, 0.25);
+    --accent: #7cfc00;
+    --accent2: #ffb703;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #050d08;
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Noto Sans Bengali", "Hind Siliguri", "Segoe UI", sans-serif;
+    overscroll-behavior: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #game-shell {
+    position: relative;
+    width: 100vw;
+    height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 30%, #102a1c 0%, #050d08 100%);
+  }
+  #stage-box {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: 500px;
+    max-height: 100dvh;
+    aspect-ratio: 3 / 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
+    overflow: hidden;
+  }
+  @media (min-aspect-ratio: 3/4) {
+    #stage-box { width: auto; height: 100dvh; }
+  }
+  @media (max-aspect-ratio: 3/4) {
+    #stage-box { width: 100vw; height: auto; max-height: 100dvh; }
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+  @media (min-width: 520px) {
+    canvas, .overlay { border-radius: 18px; }
+  }
+
+  /* Top Floating Controls */
+  .top-controls {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 20;
+    display: flex;
+    gap: 6px;
+  }
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(10, 24, 16, 0.78);
+    backdrop-filter: blur(6px);
+    color: #fff;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+  .icon-btn:active { transform: scale(0.92); }
+  .icon-btn.muted { opacity: 0.5; }
+
+  /* On-Screen Touch D-Pad (Bottom Overlay) */
+  #touch-pad {
+    position: absolute;
+    bottom: 10px;
+    left: 0;
+    right: 0;
+    z-index: 15;
+    display: none;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 0 18px;
+    pointer-events: none;
+  }
+  .dpad-cluster {
+    display: grid;
+    grid-template-columns: repeat(3, 46px);
+    grid-template-rows: repeat(2, 46px);
+    gap: 5px;
+    pointer-events: auto;
+  }
+  .pad-btn {
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+    border: 1.5px solid rgba(124, 252, 0, 0.35);
+    background: rgba(12, 32, 20, 0.62);
+    backdrop-filter: blur(4px);
+    color: #b7ff8a;
+    font-size: 19px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+  .pad-btn:active {
+    background: rgba(124, 252, 0, 0.45);
+    transform: scale(0.92);
+  }
+  .boost-btn {
+    pointer-events: auto;
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 183, 3, 0.6);
+    background: rgba(255, 183, 3, 0.22);
+    backdrop-filter: blur(4px);
+    color: #ffd166;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .boost-btn:active {
+    background: rgba(255, 183, 3, 0.55);
+    transform: scale(0.93);
+  }
+
+  /* Overlays */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    background: linear-gradient(180deg, rgba(6, 16, 11, 0.88) 0%, rgba(10, 24, 16, 0.95) 100%);
+    backdrop-filter: blur(8px);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 16px;
+    text-align: center;
+    animation: fadeIn 0.22s ease;
+  }
+  .overlay.show { display: flex; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.97); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  #screen-title {
+    background: transparent;
+    backdrop-filter: none;
+    justify-content: flex-end;
+    padding-bottom: 22px;
+  }
+  .menu-card {
+    width: 100%;
+    max-width: 340px;
+    background: rgba(8, 22, 14, 0.84);
+    border: 1px solid rgba(124, 252, 0, 0.28);
+    border-radius: 20px;
+    padding: 16px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.65);
+  }
+  .btn-primary {
+    width: 100%;
+    padding: 12px 18px;
+    border: none;
+    border-radius: 14px;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 800;
+    color: #06140a;
+    background: linear-gradient(135deg, #7cfc00 0%, #38b000 60%, #ffd166 100%);
+    box-shadow: 0 6px 20px rgba(124, 252, 0, 0.35);
+    cursor: pointer;
+    margin-bottom: 10px;
+  }
+  .btn-primary:active { transform: scale(0.96); }
+  .menu-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .btn-sub {
+    padding: 10px 6px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-sub:active { transform: scale(0.95); }
+
+  .modal-box {
+    width: 100%;
+    max-width: 360px;
+    max-height: 88%;
+    overflow-y: auto;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 20px;
+    padding: 18px 16px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
+  }
+  .modal-box h2 {
+    margin: 0 0 10px;
+    font-size: 22px;
+    background: linear-gradient(90deg, #9eff6b, #ffd166);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .stages-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .stage-card {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(124, 252, 0, 0.22);
+    border-radius: 12px;
+    padding: 10px 8px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .stage-card:active { transform: scale(0.96); }
+  .stage-card.locked {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+  .stage-card .st-num { font-size: 12px; color: #9eff6b; font-weight: 700; }
+  .stage-card .st-name { font-size: 13px; font-weight: 800; margin: 2px 0; }
+  .stage-card .st-stars { font-size: 14px; color: #ffd166; letter-spacing: 2px; }
+
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    margin: 8px 0;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.07);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .toggle-btn {
+    padding: 6px 14px;
+    border-radius: 8px;
+    border: none;
+    font: inherit;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    background: #7cfc00;
+    color: #06140a;
+  }
+  .toggle-btn.off { background: #475569; color: #e2e8f0; }
+
+  .howto-list {
+    text-align: left;
+    font-size: 13px;
+    line-height: 1.55;
+    padding-left: 18px;
+    margin: 8px 0 14px;
+    color: #e2e8f0;
+  }
+  .howto-list li { margin-bottom: 6px; }
+
+  .stars-big {
+    font-size: 36px;
+    margin: 8px 0;
+    letter-spacing: 6px;
+    text-shadow: 0 4px 16px rgba(255, 209, 102, 0.6);
+  }
+  .stat-summary {
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 10px;
+    margin: 10px 0 14px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .btn-row { display: flex; gap: 8px; justify-content: center; }
+  .btn-row button {
+    flex: 1;
+    padding: 11px 10px;
+    border-radius: 12px;
+    border: none;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.16);
+  }
+  .btn-row button.accent {
+    background: linear-gradient(135deg, #7cfc00, #ffb703);
+    color: #06140a;
+  }
+  .dev-badge {
+    margin-top: 10px;
+    font-size: 11px;
+    color: #a7f3d0;
+    letter-spacing: 0.4px;
+  }
+</style>
+</head>
+<body>
+<div id="game-shell">
+  <div id="stage-box">
+    <canvas id="cv" aria-label="Snake III গেম বোর্ড"></canvas>
+
+    <!-- Floating Quick Controls -->
+    <div class="top-controls" id="hud-controls" style="display:none;">
+      <button class="icon-btn" id="btn-sfx" title="সাউন্ড ইফেক্ট">🔊</button>
+      <button class="icon-btn" id="btn-bgm" title="ব্যাকগ্রাউন্ড মিউজিক">🎵</button>
+      <button class="icon-btn" id="btn-pause" title="পজ">⏸️</button>
+    </div>
+
+    <!-- Mobile On-Screen Touch D-Pad + Boost -->
+    <div id="touch-pad">
+      <div class="dpad-cluster">
+        <div></div>
+        <button class="pad-btn" id="pad-up">▲</button>
+        <div></div>
+        <button class="pad-btn" id="pad-left">◀</button>
+        <button class="pad-btn" id="pad-down">▼</button>
+        <button class="pad-btn" id="pad-right">▶</button>
+      </div>
+      <button class="boost-btn" id="pad-boost">⚡<br>স্পিড</button>
+    </div>
+
+    <!-- 1. Title / Main Menu Overlay -->
+    <div class="overlay show" id="screen-title">
+      <div class="menu-card">
+        <button class="btn-primary" id="btn-play-now">▶ খেলা শুরু করুন (Play)</button>
+        <div class="menu-grid">
+          <button class="btn-sub" id="btn-open-levels">🗺️ স্টেজ</button>
+          <button class="btn-sub" id="btn-open-howto">📖 নিয়ম</button>
+          <button class="btn-sub" id="btn-open-settings">⚙️ সেটিংস</button>
+        </div>
+        <div class="dev-badge">Developer: facebook.com/azmilon</div>
+      </div>
+    </div>
+
+    <!-- 2. Stage Selection Overlay -->
+    <div class="overlay" id="screen-levels">
+      <div class="modal-box">
+        <h2>🗺️ স্টেজ নির্বাচন (৮টি অধ্যায়)</h2>
+        <div style="font-size:12px; color:#cbd5e1;">সর্বোচ্চ স্কোর: <b id="menu-best">0</b> | মোট স্টার: <b id="menu-stars">0/24</b></div>
+        <div class="stages-grid" id="stages-container"></div>
+        <div class="btn-row">
+          <button id="btn-levels-back">⬅ ফিরে যান</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. How to Play Overlay -->
+    <div class="overlay" id="screen-howto">
+      <div class="modal-box">
+        <h2>📖 খেলার নিয়ম ও মেকানিক্স</h2>
+        <ul class="howto-list">
+          <li><b>নিয়ন্ত্রণ:</b> স্ক্রিনে সোয়াইপ করে, নিচের বাটন চেপে অথবা কিবোর্ডে <b>Arrow / WASD</b> দিয়ে সাপ চালান।</li>
+          <li><b>স্পিড বুস্ট (⚡):</b> নিচের বুস্ট বাটন চেপে ধরলে বা <b>Space</b> চাপলে সাপ দ্রুত ছুটবে।</li>
+          <li><b>খাবার ও ফল (🍎🍇):</b> লাল আপেল ও আঙুর খেলে সাপ বড় হবে এবং লক্ষ্যমাত্রা পূরণ হবে।</li>
+          <li><b>সোনালি কয়েন ও পাওয়ার-আপ (🪙⚡):</b> কয়েন বাড়তি স্কোর দেয়, আর চুম্বক/ঢাল পাওয়ার-আপ বিশেষ সুবিধা দেয়।</li>
+          <li><b>পাথর ও লাভা দেয়াল (🪨🔥):</b> ৩য় স্টেজ থেকে পাথরের বাধা এবং চলমান লাভা ব্লক এড়িয়ে চলতে হবে।</li>
+          <li><b>পোর্টাল টানেল (🌀):</b> ৫ম স্টেজে জাদুকরী পোর্টালে ঢুকলে সাপ অন্য পোর্টাল দিয়ে বের হবে!</li>
+          <li><b>বস সার্পেন্ট (👑):</b> ৪র্থ ও ৮ম স্টেজে প্রতিদ্বন্দ্বী বস সাপের সাথে ধাক্কা এড়িয়ে সব সোনালি ফল সংগ্রহ করুন।</li>
+        </ul>
+        <div class="btn-row">
+          <button class="accent" id="btn-howto-back">বুঝেছি!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Settings Overlay -->
+    <div class="overlay" id="screen-settings">
+      <div class="modal-box">
+        <h2>⚙️ গেম সেটিংস</h2>
+        <div class="setting-row">
+          <span>🔊 সাউন্ড ইফেক্ট (SFX)</span>
+          <button class="toggle-btn" id="set-sfx">চালু (ON)</button>
+        </div>
+        <div class="setting-row">
+          <span>🎵 ব্যাকগ্রাউন্ড মিউজিক (BGM)</span>
+          <button class="toggle-btn" id="set-bgm">চালু (ON)</button>
+        </div>
+        <div class="setting-row">
+          <span>🎮 অন-স্ক্রিন টাচ বাটন</span>
+          <button class="toggle-btn" id="set-pad">চালু (ON)</button>
+        </div>
+        <div class="setting-row">
+          <span>📳 ভাইব্রেশন / স্ক্রিন শেক</span>
+          <button class="toggle-btn" id="set-shake">চালু (ON)</button>
+        </div>
+        <div class="setting-row">
+          <span>🗑️ অগ্রগতি রিসেট</span>
+          <button class="toggle-btn off" id="set-reset">রিসেট</button>
+        </div>
+        <div class="btn-row" style="margin-top:14px;">
+          <button class="accent" id="btn-settings-back">সংরক্ষণ ও ফিরে যান</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Pause Overlay -->
+    <div class="overlay" id="screen-pause">
+      <div class="modal-box">
+        <h2>⏸️ গেম বিরতি (Paused)</h2>
+        <p style="font-size:13px; color:#cbd5e1; margin-bottom:14px;">বর্তমান স্টেজ: <b id="pause-stage-name"></b></p>
+        <div class="btn-row" style="flex-direction:column; gap:10px;">
+          <button class="accent" id="btn-resume">▶ খেলা চালিয়ে যান</button>
+          <button id="btn-restart-stage">🔄 স্টেজ রিস্টার্ট করুন</button>
+          <button id="btn-quit-home">🏠 মূল মেনুতে ফিরুন</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Victory / Game Over Overlay -->
+    <div class="overlay" id="screen-end">
+      <div class="modal-box">
+        <h2 id="end-title">দারুণ জয়!</h2>
+        <div class="stars-big" id="end-stars">⭐⭐⭐</div>
+        <div class="stat-summary" id="end-stats"></div>
+        <div class="btn-row">
+          <button id="btn-end-home">🏠 মেনু</button>
+          <button id="btn-end-retry">🔄 আবার</button>
+          <button class="accent" id="btn-end-next">পরের স্টেজ ➡</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+     1. STORAGE & CONFIGURATION
+  ========================================================= */
+  const STORAGE_KEY = 'snake3Deluxe_azmilon_v1';
+  const defaultSave = {
+    unlockedStage: 1,
+    stars: {},
+    bestScore: 0,
+    settings: { sfx: true, bgm: true, pad: true, shake: true },
+    tutorialSeen: false
+  };
+
+  let saveData = loadSave();
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          unlockedStage: Math.max(1, Math.min(8, parsed.unlockedStage || 1)),
+          stars: parsed.stars || {},
+          bestScore: parsed.bestScore || 0,
+          settings: Object.assign({ sfx: true, bgm: true, pad: true, shake: true }, parsed.settings || {}),
+          tutorialSeen: !!parsed.tutorialSeen
+        };
+      }
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(defaultSave));
+  }
+  function persistSave() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData)); } catch (e) {}
+  }
+
+  /* =========================================================
+     2. 8 SCENIC STAGES WITH UNIQUE MECHANICS
+  ========================================================= */
+  const STAGES = [
+    {
+      id: 1,
+      name: 'সবুজ ঘাসের মাঠ',
+      subtitle: 'মৌলিক শিকার ও টিউটোরিয়াল',
+      sky: ['#0b2e13', '#154721', '#1f632e'],
+      gridBg: '#122b18', gridLine: 'rgba(124,252,0,0.06)',
+      snakeHead: '#9eff6b', snakeBody: '#38b000',
+      targetFruits: 8, baseSpeed: 155, wrapWalls: false,
+      mechanic: 'tutorial',
+      bgmTempo: 122, bgmScale: [261.63, 293.66, 329.63, 392.00, 440.00, 523.25]
+    },
+    {
+      id: 2,
+      name: 'গোধূলি বাগান',
+      subtitle: 'চ্যালেঞ্জ: বোনাস ফল ও সময়সীমা (⏱️)',
+      sky: ['#3b1d5e', '#7b2cbf', '#c77dff'],
+      gridBg: '#231138', gridLine: 'rgba(224,170,255,0.07)',
+      snakeHead: '#ffd166', snakeBody: '#f77f00',
+      targetFruits: 10, baseSpeed: 142, wrapWalls: true,
+      mechanic: 'bonus_fruits',
+      bgmTempo: 130, bgmScale: [293.66, 329.63, 369.99, 440.00, 493.88, 587.33]
+    },
+    {
+      id: 3,
+      name: 'পাথুরে দুর্গ',
+      subtitle: 'চ্যালেঞ্জ: প্রাচীন পাথর দেয়াল (🪨)',
+      sky: ['#1e293b', '#334155', '#475569'],
+      gridBg: '#161e2b', gridLine: 'rgba(148,163,184,0.07)',
+      snakeHead: '#38bdf8', snakeBody: '#0284c7',
+      targetFruits: 12, baseSpeed: 138, wrapWalls: false,
+      mechanic: 'stones',
+      bgmTempo: 126, bgmScale: [220.00, 261.63, 293.66, 329.63, 392.00, 440.00]
+    },
+    {
+      id: 4,
+      name: 'অরণ্যের সর্পরাজ (বস)',
+      subtitle: 'বস চ্যালেঞ্জ: প্রতিদ্বন্দ্বী বস সাপ (👑)',
+      sky: ['#062c22', '#0f5132', '#198754'],
+      gridBg: '#0b261d', gridLine: 'rgba(52,211,153,0.07)',
+      snakeHead: '#a7f3d0', snakeBody: '#10b981',
+      targetFruits: 12, baseSpeed: 135, wrapWalls: true,
+      mechanic: 'boss1',
+      bgmTempo: 144, bgmScale: [196.00, 233.08, 261.63, 293.66, 349.23, 392.00]
+    },
+    {
+      id: 5,
+      name: 'মায়াবী পোর্টাল বন',
+      subtitle: 'চ্যালেঞ্জ: টেলিপোর্ট পোর্টাল (🌀)',
+      sky: ['#0f172a', '#1e1b4b', '#312e81'],
+      gridBg: '#131336', gridLine: 'rgba(129,140,248,0.08)',
+      snakeHead: '#00f5d4', snakeBody: '#00bbf9',
+      targetFruits: 14, baseSpeed: 130, wrapWalls: false,
+      mechanic: 'portals',
+      bgmTempo: 136, bgmScale: [246.94, 293.66, 329.63, 369.99, 440.00, 493.88]
+    },
+    {
+      id: 6,
+      name: 'মরুভূমির মরীচিকা',
+      subtitle: 'চ্যালেঞ্জ: চলমান লাভা ব্লক (🔥)',
+      sky: ['#451a03', '#78350f', '#b45309'],
+      gridBg: '#291205', gridLine: 'rgba(251,191,36,0.07)',
+      snakeHead: '#fde047', snakeBody: '#eab308',
+      targetFruits: 15, baseSpeed: 124, wrapWalls: false,
+      mechanic: 'moving_hazards',
+      bgmTempo: 140, bgmScale: [220.00, 246.94, 277.18, 329.63, 369.99, 440.00]
+    },
+    {
+      id: 7,
+      name: 'বরফ হিমবাহ',
+      subtitle: 'চ্যালেঞ্জ: পিচ্ছিল গতি ও পাথর ফাঁদ',
+      sky: ['#082f49', '#0369a1', '#0284c7'],
+      gridBg: '#0a2538', gridLine: 'rgba(125,211,252,0.08)',
+      snakeHead: '#e0f2fe', snakeBody: '#38bdf8',
+      targetFruits: 16, baseSpeed: 112, wrapWalls: false,
+      mechanic: 'ice_traps',
+      bgmTempo: 148, bgmScale: [261.63, 311.13, 349.23, 392.00, 466.16, 523.25]
+    },
+    {
+      id: 8,
+      name: 'অগ্নিগিরি সিংহাসন (ফাইনাল বস)',
+      subtitle: 'চূড়ান্ত যুদ্ধ: ড্রাগন বস ও পোর্টাল!',
+      sky: ['#2b0505', '#690b0b', '#991b1b'],
+      gridBg: '#1f0707', gridLine: 'rgba(248,113,113,0.08)',
+      snakeHead: '#ffccd5', snakeBody: '#ff477e',
+      targetFruits: 18, baseSpeed: 114, wrapWalls: false,
+      mechanic: 'boss2',
+      bgmTempo: 156, bgmScale: [196.00, 220.00, 261.63, 311.13, 392.00, 466.16]
+    }
+  ];
+
+  /* =========================================================
+     3. WEB AUDIO API SYNTHESIZER (SFX + PROCEDURAL BGM)
+  ========================================================= */
+  const SoundEngine = {
+    ctx: null,
+    bgmTimer: null,
+    bgmStep: 0,
+    currentTrack: 'menu',
+
+    unlock() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) this.ctx = new AudioCtx();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      this.startBGM(this.currentTrack);
+    },
+
+    playTone(freq, type, duration, vol = 0.14, slideTo = null, delay = 0) {
+      if (!saveData.settings.sfx || !this.ctx) return;
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    },
+
+    sfxTurn() { this.playTone(280, 'sine', 0.05, 0.07, 360); },
+    sfxEat() {
+      this.playTone(523.25, 'triangle', 0.09, 0.16, 783.99, 0);
+      this.playTone(783.99, 'sine', 0.11, 0.14, 1046.5, 0.05);
+    },
+    sfxCoin() {
+      this.playTone(987.77, 'sine', 0.08, 0.15, null, 0);
+      this.playTone(1318.51, 'sine', 0.18, 0.16, null, 0.07);
+    },
+    sfxPowerup() {
+      [440, 554.37, 659.25, 880].forEach((f, i) => this.playTone(f, 'triangle', 0.11, 0.15, null, i * 0.05));
+    },
+    sfxPortal() {
+      this.playTone(320, 'sine', 0.22, 0.16, 920);
+    },
+    sfxHit() {
+      this.playTone(170, 'sawtooth', 0.22, 0.22, 55);
+    },
+    sfxBossEntry() {
+      [146.83, 138.59, 130.81, 98.00].forEach((f, i) => this.playTone(f, 'sawtooth', 0.25, 0.18, null, i * 0.16));
+    },
+    sfxLevelUp() {
+      [523.25, 659.25, 783.99, 1046.50, 1318.51].forEach((f, i) => this.playTone(f, 'triangle', 0.16, 0.17, null, i * 0.08));
+    },
+    sfxGameOver() {
+      [392.00, 349.23, 311.13, 261.63].forEach((f, i) => this.playTone(f, 'sawtooth', 0.24, 0.16, null, i * 0.16));
+    },
+
+    startBGM(track) {
+      this.currentTrack = track;
+      if (this.bgmTimer) {
+        clearInterval(this.bgmTimer);
+        this.bgmTimer = null;
+      }
+      if (!saveData.settings.bgm || !this.ctx) return;
+
+      let tempo = 118;
+      let scale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25];
+      if (typeof track === 'number') {
+        const st = STAGES[track - 1] || STAGES[0];
+        tempo = st.bgmTempo;
+        scale = st.bgmScale;
+      }
+      const stepMs = Math.round((60 / tempo) * 1000 / 2);
+      const pattern = [0, 2, 3, 4, 2, 5, 4, 2, 1, 3, 4, 2, 0, 2, 1, 0];
+
+      this.bgmTimer = setInterval(() => {
+        if (!saveData.settings.bgm || !this.ctx || this.ctx.state !== 'running') return;
+        const idx = pattern[this.bgmStep % pattern.length];
+        const freq = scale[idx % scale.length];
+        const now = this.ctx.currentTime;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = (this.bgmStep % 4 === 0) ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.04, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.22);
+
+        if (this.bgmStep % 4 === 0) {
+          const bass = this.ctx.createOscillator();
+          const bGain = this.ctx.createGain();
+          bass.type = 'sine';
+          bass.frequency.setValueAtTime(scale[0] * 0.5, now);
+          bGain.gain.setValueAtTime(0.001, now);
+          bGain.gain.linearRampToValueAtTime(0.055, now + 0.02);
+          bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          bass.connect(bGain);
+          bGain.connect(this.ctx.destination);
+          bass.start(now);
+          bass.stop(now + 0.3);
+        }
+        this.bgmStep++;
+      }, stepMs);
+    },
+
+    stopBGM() {
+      if (this.bgmTimer) {
+        clearInterval(this.bgmTimer);
+        this.bgmTimer = null;
+      }
+    }
+  };
+
+  /* =========================================================
+     4. CANVAS & GRID COORDINATES
+  ========================================================= */
+  const W = 390, H = 520;
+  const GRID_COLS = 20;
+  const GRID_ROWS = 20;
+  const BOARD_SIZE = 340;
+  const CELL = BOARD_SIZE / GRID_COLS; // 17px
+  const BOARD_X = (W - BOARD_SIZE) / 2; // 25px
+  const BOARD_Y = 62;
+
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = W * dpr;
+  cv.height = H * dpr;
+  ctx.scale(dpr, dpr);
+
+  /* =========================================================
+     5. GAME STATE VARIABLES
+  ========================================================= */
+  let screenMode = 'title'; // 'title' | 'play' | 'pause' | 'end'
+  let currentStageIdx = 0;
+  let snake = [];
+  let prevSnake = [];
+  let dir = { x: 1, y: 0 };
+  let dirQueue = [];
+  let food = { x: 10, y: 10, kind: 'apple' };
+  let bonusItem = null; // { x, y, kind: 'coin'|'shield'|'magnet', timer }
+  let obstacles = [];   // [{ x, y, moving, dx, dy }]
+  let portals = [];     // [{ x, y, color }, { x, y, color }]
+  let bossSnake = null; // { body: [{x,y}...], dir: {x,y}, moveTick }
+  let score = 0;
+  let fruitsEaten = 0;
+  let lives = 3;
+  let shieldTime = 0;
+  let boostActive = false;
+  let moveAccumulator = 0;
+  let moveProgress = 1;
+  let particles = [];
+  let floatingTexts = [];
+  let bgFireflies = [];
+  let shakeTime = 0;
+  let shakeMag = 0;
+  let flashAlpha = 0;
+  let transitionAlpha = 0;
+  let animTime = 0;
+
+  for (let i = 0; i < 30; i++) {
+    bgFireflies.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: 1 + Math.random() * 2,
+      phase: Math.random() * 6.28,
+      vx: (Math.random() - 0.5) * 0.4,
+      vy: -0.15 - Math.random() * 0.35
+    });
+  }
+
+  /* =========================================================
+     6. STAGE INITIALIZATION & SPAWNING
+  ========================================================= */
+  function isCellBlocked(x, y, ignoreBoss = false) {
+    if (snake.some(s => s.x === x && s.y === y)) return true;
+    if (obstacles.some(o => o.x === x && o.y === y)) return true;
+    if (portals.some(p => p.x === x && p.y === y)) return true;
+    if (!ignoreBoss && bossSnake && bossSnake.body.some(b => b.x === x && b.y === y)) return true;
+    return false;
+  }
+
+  function findFreeCell() {
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const x = 1 + Math.floor(Math.random() * (GRID_COLS - 2));
+      const y = 1 + Math.floor(Math.random() * (GRID_ROWS - 2));
+      if (!isCellBlocked(x, y) && !(food && food.x === x && food.y === y)) {
+        return { x, y };
+      }
+    }
+    return { x: 2, y: 2 };
+  }
+
+  function spawnFood() {
+    const pos = findFreeCell();
+    const kinds = ['apple', 'grape', 'berry'];
+    food = { x: pos.x, y: pos.y, kind: kinds[Math.floor(Math.random() * kinds.length)] };
+  }
+
+  function maybeSpawnBonus() {
+    if (bonusItem || Math.random() > 0.45) return;
+    const pos = findFreeCell();
+    const r = Math.random();
+    const kind = r < 0.55 ? 'coin' : (r < 0.8 ? 'shield' : 'apple_gold');
+    bonusItem = { x: pos.x, y: pos.y, kind, timer: 9.5 };
+  }
+
+  function startStage(idx) {
+    currentStageIdx = idx;
+    const st = STAGES[idx];
+    const midY = Math.floor(GRID_ROWS / 2);
+
+    snake = [
+      { x: 5, y: midY },
+      { x: 4, y: midY },
+      { x: 3, y: midY }
+    ];
+    prevSnake = snake.map(s => ({ ...s }));
+    dir = { x: 1, y: 0 };
+    dirQueue = [];
+    score = 0;
+    fruitsEaten = 0;
+    lives = 3;
+    shieldTime = 0;
+    boostActive = false;
+    moveAccumulator = 0;
+    moveProgress = 1;
+    obstacles = [];
+    portals = [];
+    bossSnake = null;
+    bonusItem = null;
+    particles = [];
+    floatingTexts = [];
+    transitionAlpha = 1;
+
+    // Stage-specific hazards & mechanics
+    if (st.mechanic === 'stones' || st.mechanic === 'ice_traps') {
+      const coords = [
+        [5, 4], [6, 4], [13, 4], [14, 4],
+        [5, 15], [6, 15], [13, 15], [14, 15],
+        [9, 7], [10, 7]
+      ];
+      coords.forEach(([x, y]) => {
+        if (y !== midY) obstacles.push({ x, y, moving: false, dx: 0, dy: 0 });
+      });
+    }
+
+    if (st.mechanic === 'moving_hazards') {
+      obstacles.push({ x: 6, y: 5, moving: true, dx: 1, dy: 0 });
+      obstacles.push({ x: 13, y: 14, moving: true, dx: -1, dy: 0 });
+      obstacles.push({ x: 10, y: 4, moving: false, dx: 0, dy: 0 });
+      obstacles.push({ x: 10, y: 15, moving: false, dx: 0, dy: 0 });
+    }
+
+    if (st.mechanic === 'portals' || st.mechanic === 'boss2') {
+      portals = [
+        { x: 3, y: 3, color: '#00f5d4' },
+        { x: 16, y: 16, color: '#ff477e' }
+      ];
+    }
+
+    if (st.mechanic === 'boss1' || st.mechanic === 'boss2') {
+      const bLen = st.mechanic === 'boss2' ? 6 : 4;
+      const bBody = [];
+      for (let i = 0; i < bLen; i++) bBody.push({ x: 14 + (i % 3), y: 4 });
+      bossSnake = { body: bBody, dir: { x: -1, y: 0 }, moveTick: 0 };
+      SoundEngine.sfxBossEntry();
+      addFloatingText(W / 2, 160, '👑 বস সর্প সতর্কতা!', '#ffd166', 20);
+      triggerShake(7, 0.35);
+    } else {
+      addFloatingText(W / 2, 170, `স্টেজ ${st.id}: ${st.name}`, '#9eff6b', 19);
+    }
+
+    spawnFood();
+    showOverlay(null);
+    document.getElementById('hud-controls').style.display = 'flex';
+    updateTouchPadVisibility();
+    screenMode = 'play';
+    SoundEngine.startBGM(st.id);
+  }
+
+  /* =========================================================
+     7. EFFECTS, PARTICLES & FLOATING TEXT
+  ========================================================= */
+  function triggerShake(mag, dur) {
+    if (!saveData.settings.shake) return;
+    shakeMag = mag;
+    shakeTime = dur;
+  }
+
+  function spawnGridParticles(gx, gy, color, count = 12) {
+    const cx = BOARD_X + gx * CELL + CELL / 2;
+    const cy = BOARD_Y + gy * CELL + CELL / 2;
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 1.2 + Math.random() * 3.5;
+      particles.push({
+        x: cx, y: cy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        r: 2 + Math.random() * 2.5,
+        life: 1,
+        decay: 0.028 + Math.random() * 0.02,
+        color
+      });
+    }
+  }
+
+  function addFloatingText(x, y, text, color = '#ffd166', size = 15) {
+    floatingTexts.push({ x, y, text, color, size, life: 1, vy: -0.9 });
+  }
+
+  /* =========================================================
+     8. CORE GAMEPLAY & STEP LOGIC
+  ========================================================= */
+  function queueDirection(dx, dy) {
+    if (screenMode !== 'play') return;
+    const lastDir = dirQueue.length ? dirQueue[dirQueue.length - 1] : dir;
+    if (lastDir.x === -dx && lastDir.y === -dy) return;
+    if (lastDir.x === dx && lastDir.y === dy) return;
+    if (dirQueue.length < 2) {
+      dirQueue.push({ x: dx, y: dy });
+      SoundEngine.sfxTurn();
+    }
+  }
+
+  function loseLifeOrDie(reason) {
+    if (shieldTime > 0) {
+      shieldTime = 0;
+      SoundEngine.sfxPowerup();
+      triggerShake(6, 0.25);
+      addFloatingText(W / 2, 210, '🛡️ ঢাল রক্ষা করেছে!', '#00f5d4', 17);
+      // Reverse / reset position safely
+      const midY = Math.floor(GRID_ROWS / 2);
+      const len = snake.length;
+      snake = [];
+      for (let i = 0; i < len; i++) snake.push({ x: Math.max(1, 5 - i), y: midY });
+      prevSnake = snake.map(s => ({ ...s }));
+      dir = { x: 1, y: 0 };
+      dirQueue = [];
+      return;
+    }
+
+    lives--;
+    SoundEngine.sfxHit();
+    triggerShake(9, 0.35);
+    flashAlpha = 0.45;
+    if (navigator.vibrate) { try { navigator.vibrate([90, 40, 90]); } catch (e) {} }
+
+    if (lives <= 0) {
+      endStage(false, reason);
+    } else {
+      addFloatingText(W / 2, 200, `💔 জীবন বাকি: ${lives}`, '#ff6b6b', 18);
+      const midY = Math.floor(GRID_ROWS / 2);
+      const len = Math.max(3, snake.length);
+      snake = [];
+      for (let i = 0; i < len; i++) snake.push({ x: Math.max(1, 5 - i), y: midY });
+      prevSnake = snake.map(s => ({ ...s }));
+      dir = { x: 1, y: 0 };
+      dirQueue = [];
+    }
+  }
+
+  function stepSnake() {
+    const st = STAGES[currentStageIdx];
+    prevSnake = snake.map(s => ({ ...s }));
+
+    if (dirQueue.length) {
+      dir = dirQueue.shift();
+    }
+
+    let nx = snake[0].x + dir.x;
+    let ny = snake[0].y + dir.y;
+
+    // Wall handling
+    if (st.wrapWalls) {
+      if (nx < 0) nx = GRID_COLS - 1;
+      if (nx >= GRID_COLS) nx = 0;
+      if (ny < 0) ny = GRID_ROWS - 1;
+      if (ny >= GRID_ROWS) ny = 0;
+    } else {
+      if (nx < 0 || nx >= GRID_COLS || ny < 0 || ny >= GRID_ROWS) {
+        loseLifeOrDie('দেয়ালে ধাক্কা লেগেছে!');
+        return;
+      }
+    }
+
+    // Portal teleportation
+    if (portals.length === 2) {
+      if (nx === portals[0].x && ny === portals[0].y) {
+        nx = portals[1].x + dir.x;
+        ny = portals[1].y + dir.y;
+        nx = (nx + GRID_COLS) % GRID_COLS;
+        ny = (ny + GRID_ROWS) % GRID_ROWS;
+        SoundEngine.sfxPortal();
+        spawnGridParticles(nx, ny, '#00f5d4', 14);
+      } else if (nx === portals[1].x && ny === portals[1].y) {
+        nx = portals[0].x + dir.x;
+        ny = portals[0].y + dir.y;
+        nx = (nx + GRID_COLS) % GRID_COLS;
+        ny = (ny + GRID_ROWS) % GRID_ROWS;
+        SoundEngine.sfxPortal();
+        spawnGridParticles(nx, ny, '#ff477e', 14);
+      }
+    }
+
+    // Obstacle collision
+    if (obstacles.some(o => o.x === nx && o.y === ny)) {
+      loseLifeOrDie('বাধায় ধাক্কা লেগেছে!');
+      return;
+    }
+
+    // Boss snake collision
+    if (bossSnake && bossSnake.body.some(b => b.x === nx && b.y === ny)) {
+      loseLifeOrDie('বস সাপের সাথে ধাক্কা লেগেছে!');
+      return;
+    }
+
+    // Self collision
+    const willEat = (nx === food.x && ny === food.y);
+    const bodyCheck = willEat ? snake : snake.slice(0, -1);
+    if (bodyCheck.some(s => s.x === nx && s.y === ny)) {
+      loseLifeOrDie('নিজের শরীরে ধাক্কা লেগেছে!');
+      return;
+    }
+
+    snake.unshift({ x: nx, y: ny });
+    if (!willEat) {
+      prevSnake.unshift({ x: nx, y: ny });
+    }
+
+    // Eat primary fruit
+    if (willEat) {
+      fruitsEaten++;
+      const pts = boostActive ? 25 : 15;
+      score += pts;
+      SoundEngine.sfxEat();
+      if (navigator.vibrate) { try { navigator.vibrate(25); } catch (e) {} }
+      spawnGridParticles(nx, ny, '#ff4d6d', 14);
+      addFloatingText(
+        BOARD_X + nx * CELL + CELL / 2,
+        BOARD_Y + ny * CELL,
+        `+${pts}`,
+        '#9eff6b',
+        15
+      );
+
+      if (fruitsEaten >= st.targetFruits) {
+        const lifeBonus = lives * 50;
+        score += lifeBonus;
+        endStage(true, `লক্ষ্যমাত্রা পূরণ! লাইফ বোনাস: +${lifeBonus}`);
+        return;
+      }
+      spawnFood();
+      maybeSpawnBonus();
+    } else {
+      snake.pop();
+    }
+
+    // Eat bonus item
+    if (bonusItem && nx === bonusItem.x && ny === bonusItem.y) {
+      if (bonusItem.kind === 'coin') {
+        score += 50;
+        SoundEngine.sfxCoin();
+        addFloatingText(BOARD_X + nx * CELL, BOARD_Y + ny * CELL, '🪙 +50', '#ffd166', 17);
+      } else if (bonusItem.kind === 'shield') {
+        shieldTime = 12;
+        SoundEngine.sfxPowerup();
+        addFloatingText(BOARD_X + nx * CELL, BOARD_Y + ny * CELL, '🛡️ ঢাল সক্রিয়!', '#00f5d4', 16);
+      } else {
+        score += 40;
+        fruitsEaten = Math.min(st.targetFruits, fruitsEaten + 1);
+        SoundEngine.sfxCoin();
+        addFloatingText(BOARD_X + nx * CELL, BOARD_Y + ny * CELL, '🌟 গোল্ড আপেল!', '#ffd166', 16);
+        if (fruitsEaten >= st.targetFruits) {
+          endStage(true, 'সোনালি আপেলে লক্ষ্য পূরণ!');
+          return;
+        }
+      }
+      spawnGridParticles(nx, ny, '#ffd166', 16);
+      bonusItem = null;
+    }
+
+    // Update moving obstacles
+    obstacles.forEach(o => {
+      if (!o.moving) return;
+      const ox = o.x + o.dx;
+      if (ox <= 1 || ox >= GRID_COLS - 2) o.dx *= -1;
+      o.x += o.dx;
+    });
+
+    // Update Boss Snake AI
+    if (bossSnake) {
+      bossSnake.moveTick++;
+      if (bossSnake.moveTick % 2 === 0) {
+        const bHead = bossSnake.body[0];
+        const dirs = [
+          { x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }
+        ].filter(d => {
+          if (d.x === -bossSnake.dir.x && d.y === -bossSnake.dir.y) return false;
+          const tx = (bHead.x + d.x + GRID_COLS) % GRID_COLS;
+          const ty = (bHead.y + d.y + GRID_ROWS) % GRID_ROWS;
+          return !obstacles.some(o => o.x === tx && o.y === ty);
+        });
+        if (dirs.length) {
+          // Move vaguely toward food or wander
+          dirs.sort((a, b) => {
+            const da = Math.hypot((bHead.x + a.x) - food.x, (bHead.y + a.y) - food.y);
+            const db = Math.hypot((bHead.x + b.x) - food.x, (bHead.y + b.y) - food.y);
+            return da - db;
+          });
+          bossSnake.dir = Math.random() < 0.65 ? dirs[0] : dirs[Math.floor(Math.random() * dirs.length)];
+        }
+        const nbx = (bHead.x + bossSnake.dir.x + GRID_COLS) % GRID_COLS;
+        const nby = (bHead.y + bossSnake.dir.y + GRID_ROWS) % GRID_ROWS;
+        bossSnake.body.unshift({ x: nbx, y: nby });
+        bossSnake.body.pop();
+      }
+    }
+  }
+
+  function endStage(won, reasonText) {
+    screenMode = 'end';
+    document.getElementById('touch-pad').style.display = 'none';
+    const st = STAGES[currentStageIdx];
+    if (score > saveData.bestScore) saveData.bestScore = score;
+
+    let earnedStars = 0;
+    if (won) {
+      SoundEngine.sfxLevelUp();
+      earnedStars = lives >= 3 ? 3 : (lives === 2 ? 2 : 1);
+      const prev = saveData.stars[st.id] || 0;
+      if (earnedStars > prev) saveData.stars[st.id] = earnedStars;
+      if (st.id < STAGES.length && saveData.unlockedStage <= st.id) {
+        saveData.unlockedStage = st.id + 1;
+      }
+      if (st.id === 1) saveData.tutorialSeen = true;
+    } else {
+      SoundEngine.sfxGameOver();
+    }
+    persistSave();
+
+    document.getElementById('end-title').textContent = won ? `🎉 স্টেজ ${st.id} জয়!` : '💀 গেম ওভার';
+    document.getElementById('end-stars').textContent = won
+      ? '⭐'.repeat(earnedStars) + '☆'.repeat(3 - earnedStars)
+      : '☆☆☆';
+    document.getElementById('end-stats').innerHTML = `
+      <div><b>${st.name}</b></div>
+      <div>${reasonText}</div>
+      <div>অর্জিত স্কোর: <b style="color:#ffd166;">${score}</b></div>
+      <div>সর্বোচ্চ স্কোর: <b style="color:#9eff6b;">${saveData.bestScore}</b></div>
+    `;
+    const nextBtn = document.getElementById('btn-end-next');
+    nextBtn.style.display = (won && currentStageIdx < STAGES.length - 1) ? 'block' : 'none';
+    showOverlay('screen-end');
+  }
+
+  /* =========================================================
+     9. UPDATE LOOP (60 FPS INTERPOLATION)
+  ========================================================= */
+  function update(dt) {
+    animTime += dt * 0.001;
+    const st = STAGES[currentStageIdx] || STAGES[0];
+
+    bgFireflies.forEach(f => {
+      f.x += f.vx;
+      f.y += f.vy;
+      if (f.y < -10) { f.y = H + 10; f.x = Math.random() * W; }
+      if (f.x < -10) f.x = W + 10;
+      if (f.x > W + 10) f.x = -10;
+    });
+
+    if (shakeTime > 0) shakeTime -= dt * 0.001;
+    if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - dt * 0.002);
+    if (transitionAlpha > 0) transitionAlpha = Math.max(0, transitionAlpha - dt * 0.0025);
+
+    if (screenMode !== 'play') return;
+
+    if (shieldTime > 0) shieldTime = Math.max(0, shieldTime - dt * 0.001);
+
+    if (bonusItem) {
+      bonusItem.timer -= dt * 0.001;
+      if (bonusItem.timer <= 0) bonusItem = null;
+    }
+
+    const dynamicSpeed = Math.max(72, st.baseSpeed - fruitsEaten * 1.5);
+    const stepInterval = boostActive ? dynamicSpeed * 0.55 : dynamicSpeed;
+    moveAccumulator += dt;
+
+    while (moveAccumulator >= stepInterval && screenMode === 'play') {
+      moveAccumulator -= stepInterval;
+      stepSnake();
+    }
+    moveProgress = Math.min(1, moveAccumulator / stepInterval);
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life -= p.decay;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.y += ft.vy;
+      ft.life -= 0.018;
+      if (ft.life <= 0) floatingTexts.splice(i, 1);
+    }
+  }
+
+  /* =========================================================
+     10. SCENIC RENDERING (TITLE + 8 STAGE WORLDS)
+  ========================================================= */
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  function drawBackdrop(st) {
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, st.sky[0]);
+    grad.addColorStop(0.55, st.sky[1]);
+    grad.addColorStop(1, st.sky[2]);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    bgFireflies.forEach(f => {
+      const a = 0.25 + 0.55 * Math.sin(animTime * 3 + f.phase);
+      ctx.fillStyle = `rgba(212, 255, 176, ${a.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  function drawTitleScreen() {
+    drawBackdrop(STAGES[0]);
+
+    // Decorative coiled snake illustration on canvas
+    ctx.save();
+    for (let i = 14; i >= 0; i--) {
+      const t = animTime * 2.2 - i * 0.28;
+      const sx = W / 2 + Math.sin(t) * 110;
+      const sy = 95 + i * 7 + Math.cos(t * 1.5) * 10;
+      const rad = i === 0 ? 15 : Math.max(7, 13 - i * 0.35);
+      ctx.fillStyle = i === 0 ? '#9eff6b' : (i % 2 === 0 ? '#38b000' : '#70e000');
+      ctx.beginPath();
+      ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+      ctx.fill();
+      if (i === 0) {
+        ctx.fillStyle = '#06140a';
+        ctx.beginPath();
+        ctx.arc(sx - 5, sy - 3, 2.5, 0, Math.PI * 2);
+        ctx.arc(sx + 5, sy - 3, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Title Banner Card
+    const cardY = 145;
+    const g = ctx.createLinearGradient(0, cardY, 0, cardY + 148);
+    g.addColorStop(0, 'rgba(8, 22, 14, 0.78)');
+    g.addColorStop(1, 'rgba(16, 42, 26, 0.90)');
+    ctx.fillStyle = g;
+    ctx.strokeStyle = 'rgba(124, 252, 0, 0.45)';
+    ctx.lineWidth = 2;
+    roundRect(ctx, 26, cardY, W - 52, 148, 24);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.shadowColor = '#7cfc00';
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = '#9eff6b';
+    ctx.font = '900 40px system-ui, sans-serif';
+    ctx.fillText('SNAKE III', W / 2, cardY + 56);
+
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ffd166';
+    ctx.font = '700 14px system-ui, "Noto Sans Bengali", sans-serif';
+    ctx.fillText('🐍 ডিলাক্স অ্যাডভেঞ্চার • ৮টি স্টেজ 🍎', W / 2, cardY + 86);
+
+    ctx.fillStyle = 'rgba(124, 252, 0, 0.18)';
+    roundRect(ctx, 64, cardY + 104, W - 128, 28, 14);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 13px system-ui, sans-serif';
+    ctx.fillText('Developer: facebook.com/azmilon', W / 2, cardY + 122);
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.save();
+    if (shakeTime > 0) {
+      ctx.translate((Math.random() - 0.5) * shakeMag, (Math.random() - 0.5) * shakeMag);
+    }
+
+    if (screenMode === 'title') {
+      drawTitleScreen();
+      ctx.restore();
+      return;
+    }
+
+    const st = STAGES[currentStageIdx] || STAGES[0];
+    drawBackdrop(st);
+
+    // Top HUD Bar
+    ctx.fillStyle = 'rgba(6, 16, 11, 0.78)';
+    ctx.fillRect(0, 0, W, 50);
+    ctx.strokeStyle = 'rgba(124, 252, 0, 0.25)';
+    ctx.beginPath();
+    ctx.moveTo(0, 50);
+    ctx.lineTo(W, 50);
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#9eff6b';
+    ctx.font = '700 11px system-ui, "Noto Sans Bengali", sans-serif';
+    ctx.fillText(`স্টেজ ${st.id}: ${st.name}`, 12, 18);
+
+    ctx.fillStyle = '#ffd166';
+    ctx.font = '800 15px system-ui, sans-serif';
+    ctx.fillText(`স্কোর: ${score}`, 12, 39);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 13px system-ui, "Noto Sans Bengali", sans-serif';
+    ctx.fillText(`🍎 ${fruitsEaten}/${st.targetFruits}`, W / 2 + 6, 22);
+    ctx.fillText('❤️'.repeat(Math.max(0, lives)), W / 2 + 6, 41);
+
+    // Arena Board Background
+    ctx.save();
+    roundRect(ctx, BOARD_X - 4, BOARD_Y - 4, BOARD_SIZE + 8, BOARD_SIZE + 8, 12);
+    ctx.fillStyle = st.gridBg;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = st.wrapWalls ? '#00f5d4' : '#7cfc00';
+    ctx.setLineDash(st.wrapWalls ? [8, 5] : []);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Subtle Grid Lines
+    ctx.strokeStyle = st.gridLine;
+    ctx.lineWidth = 1;
+    for (let i = 1; i < GRID_COLS; i++) {
+      ctx.beginPath();
+      ctx.moveTo(BOARD_X + i * CELL, BOARD_Y);
+      ctx.lineTo(BOARD_X + i * CELL, BOARD_Y + BOARD_SIZE);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(BOARD_X, BOARD_Y + i * CELL);
+      ctx.lineTo(BOARD_X + BOARD_SIZE, BOARD_Y + i * CELL);
+      ctx.stroke();
+    }
+
+    // Portals
+    portals.forEach((p, idx) => {
+      const px = BOARD_X + p.x * CELL + CELL / 2;
+      const py = BOARD_Y + p.y * CELL + CELL / 2;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(animTime * (idx === 0 ? 4 : -4));
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, CELL * 0.45, 0, Math.PI * 1.5);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Obstacles
+    obstacles.forEach(o => {
+      const ox = BOARD_X + o.x * CELL + 1;
+      const oy = BOARD_Y + o.y * CELL + 1;
+      ctx.fillStyle = o.moving ? '#ff5400' : '#64748b';
+      roundRect(ctx, ox, oy, CELL - 2, CELL - 2, 4);
+      ctx.fill();
+      ctx.strokeStyle = o.moving ? '#ffbd00' : '#cbd5e1';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+
+    // Primary Food (Glossy Fruit with Pulse)
+    const pulse = 1 + Math.sin(animTime * 7) * 0.12;
+    const fx = BOARD_X + food.x * CELL + CELL / 2;
+    const fy = BOARD_Y + food.y * CELL + CELL / 2;
+    const fGrad = ctx.createRadialGradient(fx - 2, fy - 2, 1, fx, fy, (CELL * 0.45) * pulse);
+    if (food.kind === 'grape') {
+      fGrad.addColorStop(0, '#e0aaff'); fGrad.addColorStop(1, '#7b2cbf');
+    } else if (food.kind === 'berry') {
+      fGrad.addColorStop(0, '#90e0ef'); fGrad.addColorStop(1, '#0077b6');
+    } else {
+      fGrad.addColorStop(0, '#ffccd5'); fGrad.addColorStop(1, '#e63946');
+    }
+    ctx.fillStyle = fGrad;
+    ctx.beginPath();
+    ctx.arc(fx, fy, (CELL * 0.44) * pulse, 0, Math.PI * 2);
+    ctx.fill();
+    // Leaf on fruit
+    ctx.fillStyle = '#7cfc00';
+    ctx.beginPath();
+    ctx.ellipse(fx + 2, fy - CELL * 0.36, 3.5, 2, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Bonus Item
+    if (bonusItem) {
+      const bx = BOARD_X + bonusItem.x * CELL + CELL / 2;
+      const by = BOARD_Y + bonusItem.y * CELL + CELL / 2;
+      ctx.font = '14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const icon = bonusItem.kind === 'coin' ? '🪙' : (bonusItem.kind === 'shield' ? '🛡️' : '🌟');
+      ctx.fillText(icon, bx, by);
+    }
+
+    // Boss Snake
+    if (bossSnake) {
+      bossSnake.body.forEach((b, idx) => {
+        const bx = BOARD_X + b.x * CELL + CELL / 2;
+        const by = BOARD_Y + b.y * CELL + CELL / 2;
+        ctx.fillStyle = idx === 0 ? '#ff0a54' : '#a4133c';
+        ctx.beginPath();
+        ctx.arc(bx, by, idx === 0 ? CELL * 0.52 : CELL * 0.44, 0, Math.PI * 2);
+        ctx.fill();
+        if (idx === 0) {
+          ctx.fillStyle = '#ffd166';
+          ctx.font = '11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('👑', bx, by - 7);
+        }
+      });
+    }
+
+    // Player Snake (Smoothly Interpolated Segments)
+    for (let i = snake.length - 1; i >= 0; i--) {
+      const cur = snake[i];
+      const prv = prevSnake[i] || cur;
+      let ix = cur.x;
+      let iy = cur.y;
+      if (Math.abs(cur.x - prv.x) <= 1 && Math.abs(cur.y - prv.y) <= 1) {
+        ix = prv.x + (cur.x - prv.x) * moveProgress;
+        iy = prv.y + (cur.y - prv.y) * moveProgress;
+      }
+      const sx = BOARD_X + ix * CELL + CELL / 2;
+      const sy = BOARD_Y + iy * CELL + CELL / 2;
+      const rad = i === 0 ? CELL * 0.52 : Math.max(CELL * 0.34, CELL * (0.48 - i * 0.008));
+
+      if (shieldTime > 0) {
+        ctx.shadowColor = '#00f5d4';
+        ctx.shadowBlur = 10;
+      }
+      ctx.fillStyle = i === 0 ? st.snakeHead : (i % 2 === 0 ? st.snakeBody : st.snakeHead);
+      ctx.beginPath();
+      ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Snake Eyes & Tongue on Head
+      if (i === 0) {
+        const ex = dir.x * 3;
+        const ey = dir.y * 3;
+        ctx.fillStyle = '#06140a';
+        ctx.beginPath();
+        ctx.arc(sx + ex - dir.y * 3.2, sy + ey + dir.x * 3.2, 2.1, 0, Math.PI * 2);
+        ctx.arc(sx + ex + dir.y * 3.2, sy + ey - dir.x * 3.2, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    // Particles
+    particles.forEach(p => {
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    // Floating Texts
+    floatingTexts.forEach(ft => {
+      ctx.globalAlpha = Math.max(0, ft.life);
+      ctx.font = `800 ${ft.size}px system-ui, "Noto Sans Bengali", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#050d08';
+      ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+    });
+    ctx.globalAlpha = 1;
+
+    // Tutorial Banner on Stage 1
+    if (st.id === 1 && !saveData.tutorialSeen && fruitsEaten < 2) {
+      ctx.fillStyle = 'rgba(6, 16, 11, 0.85)';
+      roundRect(ctx, 26, BOARD_Y + BOARD_SIZE - 44, W - 52, 36, 10);
+      ctx.fill();
+      ctx.strokeStyle = '#9eff6b';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.font = '600 11.5px system-ui, "Noto Sans Bengali", sans-serif';
+      ctx.fillText('💡 স্ক্রিনে সোয়াইপ করে বা নিচের বাটনে সাপ চালিয়ে ফল খান!', W / 2, BOARD_Y + BOARD_SIZE - 22);
+    }
+
+    if (flashAlpha > 0) {
+      ctx.fillStyle = `rgba(255, 71, 126, ${flashAlpha})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+    if (transitionAlpha > 0) {
+      ctx.fillStyle = `rgba(5, 13, 8, ${transitionAlpha})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    ctx.restore();
+  }
+
+  /* =========================================================
+     11. CONTROLS (SWIPE, D-PAD BUTTONS & KEYBOARD)
+  ========================================================= */
+  let touchStartX = 0, touchStartY = 0;
+  cv.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    SoundEngine.unlock();
+    touchStartX = e.clientX;
+    touchStartY = e.clientY;
+  });
+
+  cv.addEventListener('pointerup', e => {
+    if (screenMode !== 'play') return;
+    const dx = e.clientX - touchStartX;
+    const dy = e.clientY - touchStartY;
+    if (Math.abs(dx) < 18 && Math.abs(dy) < 18) return;
+    if (Math.abs(dx) > Math.abs(dy)) {
+      queueDirection(dx > 0 ? 1 : -1, 0);
+    } else {
+      queueDirection(0, dy > 0 ? 1 : -1);
+    }
+  });
+
+  function bindPadButton(id, dx, dy) {
+    const el = document.getElementById(id);
+    const handler = e => {
+      e.preventDefault();
+      SoundEngine.unlock();
+      queueDirection(dx, dy);
+    };
+    el.addEventListener('pointerdown', handler);
+  }
+  bindPadButton('pad-up', 0, -1);
+  bindPadButton('pad-down', 0, 1);
+  bindPadButton('pad-left', -1, 0);
+  bindPadButton('pad-right', 1, 0);
+
+  const boostBtn = document.getElementById('pad-boost');
+  boostBtn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    SoundEngine.unlock();
+    boostActive = true;
+  });
+  boostBtn.addEventListener('pointerup', () => { boostActive = false; });
+  boostBtn.addEventListener('pointercancel', () => { boostActive = false; });
+  boostBtn.addEventListener('pointerleave', () => { boostActive = false; });
+
+  document.addEventListener('keydown', e => {
+    SoundEngine.unlock();
+    if (screenMode === 'play') {
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { e.preventDefault(); queueDirection(0, -1); }
+      else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { e.preventDefault(); queueDirection(0, 1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); queueDirection(-1, 0); }
+      else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); queueDirection(1, 0); }
+      else if (e.key === ' ') { e.preventDefault(); boostActive = true; }
+      else if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { pauseGame(); }
+    }
+  });
+  document.addEventListener('keyup', e => {
+    if (e.key === ' ') boostActive = false;
+  });
+
+  /* =========================================================
+     12. UI & MENU NAVIGATION
+  ========================================================= */
+  function showOverlay(id) {
+    document.querySelectorAll('.overlay').forEach(el => el.classList.remove('show'));
+    if (id) document.getElementById(id).classList.add('show');
+  }
+
+  function updateTouchPadVisibility() {
+    const pad = document.getElementById('touch-pad');
+    pad.style.display = (screenMode === 'play' && saveData.settings.pad) ? 'flex' : 'none';
+  }
+
+  function refreshSettingsUI() {
+    const sfxBtn = document.getElementById('btn-sfx');
+    const bgmBtn = document.getElementById('btn-bgm');
+    sfxBtn.textContent = saveData.settings.sfx ? '🔊' : '🔇';
+    sfxBtn.classList.toggle('muted', !saveData.settings.sfx);
+    bgmBtn.textContent = saveData.settings.bgm ? '🎵' : '🎶';
+    bgmBtn.classList.toggle('muted', !saveData.settings.bgm);
+
+    const map = [
+      ['set-sfx', saveData.settings.sfx],
+      ['set-bgm', saveData.settings.bgm],
+      ['set-pad', saveData.settings.pad],
+      ['set-shake', saveData.settings.shake]
+    ];
+    map.forEach(([id, val]) => {
+      const el = document.getElementById(id);
+      el.textContent = val ? 'চালু (ON)' : 'বন্ধ (OFF)';
+      el.classList.toggle('off', !val);
+    });
+  }
+
+  function renderStageSelection() {
+    document.getElementById('menu-best').textContent = saveData.bestScore;
+    let totalStars = 0;
+    Object.values(saveData.stars).forEach(v => totalStars += v);
+    document.getElementById('menu-stars').textContent = `${totalStars}/${STAGES.length * 3}`;
+
+    const container = document.getElementById('stages-container');
+    container.innerHTML = '';
+    STAGES.forEach((st, idx) => {
+      const unlocked = st.id <= saveData.unlockedStage;
+      const stars = saveData.stars[st.id] || 0;
+      const card = document.createElement('div');
+      card.className = 'stage-card' + (unlocked ? '' : ' locked');
+      card.innerHTML = `
+        <div class="st-num">স্টেজ ${st.id} ${unlocked ? '' : '🔒'}</div>
+        <div class="st-name">${st.name}</div>
+        <div class="st-stars">${unlocked ? ('⭐'.repeat(stars) + '☆'.repeat(3 - stars)) : 'লক করা'}</div>
+      `;
+      if (unlocked) {
+        card.onclick = () => {
+          SoundEngine.unlock();
+          startStage(idx);
+        };
+      }
+      container.appendChild(card);
+    });
+  }
+
+  function pauseGame() {
+    if (screenMode !== 'play') return;
+    screenMode = 'pause';
+    document.getElementById('touch-pad').style.display = 'none';
+    document.getElementById('pause-stage-name').textContent = `${STAGES[currentStageIdx].id}. ${STAGES[currentStageIdx].name}`;
+    showOverlay('screen-pause');
+  }
+
+  document.getElementById('btn-play-now').onclick = () => {
+    SoundEngine.unlock();
+    const targetIdx = Math.min(STAGES.length - 1, saveData.unlockedStage - 1);
+    startStage(targetIdx);
+  };
+  document.getElementById('btn-open-levels').onclick = () => {
+    SoundEngine.unlock();
+    renderStageSelection();
+    showOverlay('screen-levels');
+  };
+  document.getElementById('btn-levels-back').onclick = () => showOverlay('screen-title');
+  document.getElementById('btn-open-howto').onclick = () => {
+    SoundEngine.unlock();
+    showOverlay('screen-howto');
+  };
+  document.getElementById('btn-howto-back').onclick = () => showOverlay('screen-title');
+  document.getElementById('btn-open-settings').onclick = () => {
+    SoundEngine.unlock();
+    refreshSettingsUI();
+    showOverlay('screen-settings');
+  };
+  document.getElementById('btn-settings-back').onclick = () => showOverlay('screen-title');
+
+  function toggleSFX() {
+    SoundEngine.unlock();
+    saveData.settings.sfx = !saveData.settings.sfx;
+    persistSave();
+    refreshSettingsUI();
+  }
+  function toggleBGM() {
+    SoundEngine.unlock();
+    saveData.settings.bgm = !saveData.settings.bgm;
+    persistSave();
+    refreshSettingsUI();
+    if (saveData.settings.bgm) {
+      SoundEngine.startBGM(screenMode === 'play' ? STAGES[currentStageIdx].id : 'menu');
+    } else {
+      SoundEngine.stopBGM();
+    }
+  }
+  document.getElementById('btn-sfx').onclick = toggleSFX;
+  document.getElementById('set-sfx').onclick = toggleSFX;
+  document.getElementById('btn-bgm').onclick = toggleBGM;
+  document.getElementById('set-bgm').onclick = toggleBGM;
+  document.getElementById('set-pad').onclick = () => {
+    saveData.settings.pad = !saveData.settings.pad;
+    persistSave();
+    refreshSettingsUI();
+    updateTouchPadVisibility();
+  };
+  document.getElementById('set-shake').onclick = () => {
+    saveData.settings.shake = !saveData.settings.shake;
+    persistSave();
+    refreshSettingsUI();
+  };
+  document.getElementById('set-reset').onclick = () => {
+    saveData = JSON.parse(JSON.stringify(defaultSave));
+    persistSave();
+    refreshSettingsUI();
+    addFloatingText(W / 2, H / 2, 'সব তথ্য রিসেট হয়েছে!', '#ffd166', 16);
+  };
+
+  document.getElementById('btn-pause').onclick = pauseGame;
+  document.getElementById('btn-resume').onclick = () => {
+    showOverlay(null);
+    screenMode = 'play';
+    updateTouchPadVisibility();
+  };
+  document.getElementById('btn-restart-stage').onclick = () => startStage(currentStageIdx);
+  document.getElementById('btn-quit-home').onclick = () => {
+    screenMode = 'title';
+    document.getElementById('hud-controls').style.display = 'none';
+    document.getElementById('touch-pad').style.display = 'none';
+    SoundEngine.startBGM('menu');
+    showOverlay('screen-title');
+  };
+  document.getElementById('btn-end-home').onclick = () => {
+    screenMode = 'title';
+    document.getElementById('hud-controls').style.display = 'none';
+    document.getElementById('touch-pad').style.display = 'none';
+    SoundEngine.startBGM('menu');
+    showOverlay('screen-title');
+  };
+  document.getElementById('btn-end-retry').onclick = () => startStage(currentStageIdx);
+  document.getElementById('btn-end-next').onclick = () => {
+    if (currentStageIdx < STAGES.length - 1) startStage(currentStageIdx + 1);
+  };
+
+  /* =========================================================
+     13. MAIN 60 FPS LOOP
+  ========================================================= */
+  refreshSettingsUI();
+  let lastTime = 0;
+  function gameLoop(ts) {
+    const dt = Math.min(50, ts - (lastTime || ts));
+    lastTime = ts;
+    update(dt);
+    render();
+    requestAnimationFrame(gameLoop);
+  }
+  requestAnimationFrame(gameLoop);
+})();
+</script>
+</body>
+</html>

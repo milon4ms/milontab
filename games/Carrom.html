@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1a0e05">
+<title>ক্যারাম • Carrom</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;width:100%;overflow:hidden;background:#120a04;font-family:system-ui,-apple-system,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+#wrap{position:fixed;inset:0;overflow:hidden;background:#120a04}
+#game{display:block;width:100%;height:100%;touch-action:none}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center;z-index:20;overflow-y:auto}
+.screen.active{display:flex}
+.overlay{background:linear-gradient(180deg,rgba(10,6,2,.72),rgba(10,6,2,.92));backdrop-filter:blur(6px)}
+.card{width:min(540px,94vw);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:22px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.logo{font-size:clamp(44px,13vw,68px);line-height:.9;font-weight:900;letter-spacing:1px;background:linear-gradient(180deg,#fef08a,#f59e0b 45%,#dc2626);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 rgba(0,0,0,.4))}
+.logo small{display:block;font-size:clamp(15px,4vw,22px);letter-spacing:5px;color:#fff;-webkit-text-fill-color:#fff;margin-top:6px}
+.dev{margin:10px 0 4px;background:#fff;color:#111;padding:7px 14px;border-radius:999px;font-weight:800;font-size:13px;display:inline-block}
+.dev span{color:#1877f2}
+.sub{color:#dbe6ff;font-size:14px;line-height:1.5;margin:8px 0 14px}
+.btn{width:100%;border:0;border-radius:14px;padding:14px 16px;margin:7px 0;font-size:17px;font-weight:800;cursor:pointer;color:#fff;background:linear-gradient(180deg,#22c55e,#15803d);box-shadow:0 6px 0 #14532d,0 10px 20px rgba(0,0,0,.35)}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #14532d}
+.btn.blue{background:linear-gradient(180deg,#40c4ff,#1565c0);box-shadow:0 6px 0 #0d47a1,0 10px 20px rgba(0,0,0,.35)}
+.btn.purple{background:linear-gradient(180deg,#e040fb,#6a1b9a);box-shadow:0 6px 0 #4a148c,0 10px 20px rgba(0,0,0,.35)}
+.btn.orange{background:linear-gradient(180deg,#ffab00,#e65100);box-shadow:0 6px 0 #8a2d00,0 10px 20px rgba(0,0,0,.35)}
+.btn.red{background:linear-gradient(180deg,#ef4444,#b91c1c);box-shadow:0 6px 0 #7f1d1d,0 10px 20px rgba(0,0,0,.35)}
+.btn.ghost{background:rgba(255,255,255,.12);box-shadow:none;border:1px solid rgba(255,255,255,.3)}
+.btn.small{width:auto;padding:10px 16px;font-size:14px;margin:4px}
+.row{display:flex;gap:10px;width:100%}.row .btn{flex:1}
+.badge{display:inline-block;background:#ffd600;color:#111;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:900;margin:2px}
+.levels-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;width:min(560px,96vw);margin:12px 0}
+.lvl{border-radius:16px;padding:14px 10px;color:#fff;text-align:left;cursor:pointer;border:2px solid rgba(255,255,255,.25);min-height:104px}
+.lvl.locked{filter:grayscale(1);opacity:.65}
+.lvl b{font-size:15px;display:block}.lvl span{font-size:12px;opacity:.9;line-height:1.35;display:block;margin-top:4px}
+.lvl .stars{font-size:16px;letter-spacing:2px;margin-top:6px}
+.toggle{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.1);border-radius:12px;padding:12px 14px;margin:8px 0;color:#fff}
+.toggle button{border:0;padding:8px 14px;border-radius:999px;font-weight:800;cursor:pointer;background:#22c55e}
+.toggle button.off{background:#666;color:#fff}
+.howto{color:#e8ecff;font-size:14px;line-height:1.7;text-align:left}.howto b{color:#ffd600}
+#hud{position:absolute;inset:0;pointer-events:none;z-index:10;display:none}
+#hud.active{display:block}
+.hud-top{position:absolute;top:calc(8px + env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.pill{background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px}
+.pill b{color:#ffd600}
+#hudBtns{position:absolute;top:calc(8px + env(safe-area-inset-top));right:10px;z-index:16;display:none;gap:6px}
+#hudBtns.active{display:flex}
+.hbtn{width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:18px}
+#powerWrap{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));width:min(320px,72vw);z-index:12;display:none;text-align:center}
+#powerWrap.active{display:block}
+#powerBarOuter{height:14px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.4);border-radius:999px;overflow:hidden}
+#powerBar{height:100%;width:0%;background:linear-gradient(90deg,#22c55e,#eab308,#ef4444)}
+#powerLabel{color:#fff;font-size:12px;font-weight:800;margin-bottom:4px;text-shadow:0 1px 2px #000}
+#turnBanner{position:absolute;left:50%;transform:translateX(-50%);top:calc(52px + env(safe-area-inset-top));z-index:11;background:rgba(0,0,0,.65);color:#fff;border:1px solid rgba(255,255,255,.25);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:800;display:none}
+#turnBanner.active{display:block}
+.stars-big{font-size:42px;letter-spacing:8px;margin:8px 0}
+@media(min-width:900px){.levels-grid{grid-template-columns:repeat(5,1fr);width:min(880px,96vw)}}
+</style>
+</head>
+<body>
+<div id="wrap">
+<canvas id="game"></canvas>
+<div id="hud">
+  <div class="hud-top"><div class="pill">🏆 <span id="hudStage">স্টেজ ১</span> &nbsp; ⭐ <b id="hudScore">0</b></div><div class="pill">⚪ <b id="hudWhite">0</b> &nbsp; ⚫ <b id="hudBlack">0</b> &nbsp; 👑 <b id="hudQueen">-</b></div></div>
+  <div id="turnBanner"></div>
+</div>
+<div id="hudBtns"><button class="hbtn" id="pauseBtn" title="পজ">⏸️</button><button class="hbtn" id="restartBtn" title="আবার শুরু">🔄</button><button class="hbtn" id="homeBtn" title="হোম">🏠</button></div>
+<div id="powerWrap"><div id="powerLabel">POWER</div><div id="powerBarOuter"><div id="powerBar"></div></div></div>
+
+<div id="splash" class="screen overlay active" style="background:radial-gradient(circle at 50% 20%,#f59e0b 0%,#3a1a05 45%,#120a04 75%)">
+  <div style="font-size:52px">🎯🪙</div>
+  <div class="logo">ক্যারাম<br><small>CARROM • BOARD GAME</small></div>
+  <div class="dev">Developed by <span>facebook.com/azmilon</span></div>
+  <p class="sub">১০টি স্টেজ • ক্যারিয়ার + ২ প্লেয়ার<br>আসল ক্যারাম নিয়ম — কুইন কভার সহ</p>
+  <div class="badge">🎮 মোবাইল + PC</div><div class="badge">🎵 Web Audio</div><div class="badge">💾 অটো-সেভ</div>
+  <p style="color:#fff;font-size:12px;margin-top:14px">ট্যাপ করলে মেনু আসবে • সাউন্ড চালু হবে</p>
+</div>
+
+<div id="menu" class="screen overlay">
+  <div class="logo" style="font-size:clamp(36px,10vw,58px)">ক্যারাম<br><small>CARROM</small></div>
+  <div class="dev">Developed by <span>facebook.com/azmilon</span></div>
+  <div class="card" style="margin-top:10px">
+    <div style="display:flex;justify-content:space-between;color:#fff;font-size:13px"><span>🏆 স্কোর: <b id="menuScore">0</b></span><span>⭐ স্টার: <b id="menuStars">0</b>/30</span><span>🔓 স্টেজ: <b id="menuUnlock">1</b>/10</span></div>
+    <button class="btn" id="playBtn">▶️ ক্যারিয়ার খেলুন — PLAY</button>
+    <div class="row"><button class="btn blue" id="twoPlayerBtn">👥 ২ প্লেয়ার</button><button class="btn purple" id="levelsBtn">🗺️ স্টেজ / LEVELS</button></div>
+    <div class="row"><button class="btn orange" id="howtoBtn">📖 কিভাবে খেলবেন?</button><button class="btn red" id="settingsBtn">⚙️ সেটিংস</button></div>
+    <button class="btn ghost" id="resetBtn">🔄 প্রগ্রেস রিসেট</button>
+    <p style="color:#aab;font-size:11px;margin-top:8px">প্রগ্রেস অটো-সেভ হয় • facebook.com/azmilon</p>
+  </div>
+</div>
+
+<div id="levels" class="screen overlay">
+  <h2 style="color:#fff;font-size:28px">🗺️ স্টেজ সিলেক্ট</h2><p class="sub">একটি স্টেজ জিতলে পরেরটি আনলক হবে</p>
+  <div class="levels-grid" id="levelsGrid"></div>
+  <button class="btn ghost small" data-nav="menu">⬅️ মেনুতে ফিরুন</button>
+</div>
+
+<div id="settings" class="screen overlay"><div class="card"><h2 style="color:#fff">⚙️ সেটিংস</h2>
+  <div class="toggle"><span>🔊 সাউন্ড এফেক্ট (SFX)</span><button id="sfxToggle">ON</button></div>
+  <div class="toggle"><span>🎵 ব্যাকগ্রাউন্ড মিউজিক</span><button id="musicToggle">ON</button></div>
+  <div class="toggle"><span>📳 ভাইব্রেশন</span><button id="vibToggle">ON</button></div>
+  <div class="toggle"><span>✨ গ্রাফিক্স কোয়ালিটি</span><button id="qualityToggle">HIGH</button></div>
+  <div class="toggle"><span>🔵 স্ট্রাইকার রং</span><button id="strikerColorBtn">🔵 নীল</button></div>
+  <button class="btn blue" data-nav="menu">✅ সংরক্ষণ ও মেনু</button>
+</div></div>
+
+<div id="howto" class="screen overlay"><div class="card"><h2 style="color:#fff">📖 কিভাবে খেলবেন</h2><div class="howto">
+<b>🎯 লক্ষ্য:</b> নিজের রঙের সব কয়েন পকেটে ফেলো। সাদা = নিচের খেলোয়াড়, কালো = উপরের / CPU।<br><br>
+<b>🖱️ PC:</b> ← → দিয়ে স্ট্রাইকার সরাও, মাউস দিয়ে বোর্ডে টেনে এম করো, ছেড়ে দিলেই শট। Space = শট (এম ঠিক করে)।<br>
+<b>📱 মোবাইল:</b> স্ট্রাইকারে টাচ করে বাম-ডানে সরাও। বোর্ডে টেনে এম করো, ছাড়লেই শট — যত দূরে টানবে তত পাওয়ার।<br><br>
+<b>👑 কুইন:</b> লাল কুইন পকেটে ফেলার <b>একই চালে</b> নিজের একটা কয়েনও ফেলতে হবে — নইলে কুইন আবার মাঝখানে ফিরে আসবে। কুইন ছাড়া জেতা যাবে না (স্টেজ ৩ থেকে)।<br>
+<b>⚠️ ফাউল:</b> স্ট্রাইকার পকেটে গেলে ১টা নিজের কয়েন ফেরত যাবে + চাল যাবে।<br>
+<b>🔁 চাল:</b> নিজের কয়েন ফেললে আবার চাল পাবে, নইলে চাল বদলে যাবে।<br>
+<b>⭐ স্টার:</b> জয় + কুইন + কম চালে জয় = ৩ স্টার।
+</div><button class="btn" data-nav="menu">⬅️ মেনু</button></div></div>
+
+<div id="pause" class="screen overlay"><div class="card"><h2 style="color:#fff">⏸️ পজ</h2><p class="sub" id="pauseStage">স্টেজ ১</p>
+<button class="btn" id="resumeBtn">▶️ চালিয়ে যাও</button><button class="btn blue" id="pauseRestartBtn">🔄 আবার শুরু</button><button class="btn ghost" data-nav="menu">🏠 হোম</button></div></div>
+
+<div id="complete" class="screen overlay"><div class="card"><h2 style="color:#ffd600">🎉 স্টেজ জিতেছো!</h2><div class="stars-big" id="completeStars">⭐⭐⭐</div><p class="sub" id="completeStats"></p>
+<button class="btn" id="nextBtn">➡️ পরের স্টেজ</button><div class="row"><button class="btn blue" id="replayBtn">🔄 আবার খেলো</button><button class="btn ghost" data-nav="levels">🗺️ স্টেজ</button></div></div></div>
+
+<div id="gameover" class="screen overlay"><div class="card"><h2 style="color:#ff5252" id="overTitle">💥 হেরে গেছো</h2><p class="sub" id="overStats"></p>
+<button class="btn" id="retryBtn">🔄 আবার চেষ্টা করো</button><div class="row"><button class="btn blue" data-nav="levels">🗺️ স্টেজ</button><button class="btn ghost" data-nav="menu">🏠 হোম</button></div></div></div>
+
+<div id="winall" class="screen overlay"><div class="card"><h2 style="color:#ffd600">🏆 তুমি চ্যাম্পিয়ন!</h2><p class="sub">সব ১০টি স্টেজ জিতেছো! তুমি আসল ক্যারাম মাস্টার!<br>Developed by facebook.com/azmilon</p><div style="font-size:48px">🎯🏆🎉</div><button class="btn" data-nav="levels">🗺️ সব স্টেজ আবার খেলো</button><button class="btn ghost" data-nav="menu">🏠 মেনু</button></div></div>
+
+</div>
+<script>
+'use strict';
+
+const canvas=document.getElementById('game'); const ctx=canvas.getContext('2d',{alpha:false});
+let W=0,H=0,DPR=1,board=null,boardCanvas=null;
+const rand=(a,b)=>a+Math.random()*(b-a); const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let state='splash';
+const STAGES=[
+{id:1,name:"গ্রামের মাঠ",en:"Village Field",coins:3,queenReq:false,cpuErr:0.20,par:12,friction:0.986,turnLimit:0,color:"#22c55e",theme:{frame0:"#4a2812",frame1:"#a8763f",surface0:"#f0e2b6",surface1:"#d9c088"}},
+{id:2,name:"পাড়ার ক্লাব",en:"Local Club",coins:5,queenReq:false,cpuErr:0.16,par:16,friction:0.986,turnLimit:0,color:"#eab308",theme:{frame0:"#3a2010",frame1:"#8b5a2b",surface0:"#f5e8c0",surface1:"#dcc090"}},
+{id:3,name:"শহরের ক্লাব",en:"City Club",coins:7,queenReq:true,cpuErr:0.13,par:20,friction:0.986,turnLimit:0,color:"#2196f3",theme:{frame0:"#1a2a4a",frame1:"#3a6a9a",surface0:"#e8f0ff",surface1:"#c0d0e8"}},
+{id:4,name:"জেলা টুর্নামেন্ট",en:"District",coins:9,queenReq:true,cpuErr:0.10,par:24,friction:0.986,turnLimit:0,color:"#a855f7",theme:{frame0:"#2a0a4a",frame1:"#6a3a9a",surface0:"#f0e8ff",surface1:"#d0c0e8"}},
+{id:5,name:"বিভাগীয় কাপ",en:"Division Cup",coins:9,queenReq:true,cpuErr:0.08,par:22,friction:0.984,turnLimit:0,color:"#00e5ff",theme:{frame0:"#0a2a3a",frame1:"#2a7a9a",surface0:"#e0f8ff",surface1:"#b8d8e8"}},
+{id:6,name:"জাতীয় লিগ",en:"National League",coins:9,queenReq:true,cpuErr:0.06,par:20,friction:0.984,turnLimit:0,color:"#ff5722",theme:{frame0:"#3a0a00",frame1:"#9a3a00",surface0:"#ffe8d0",surface1:"#e8c0a0"}},
+{id:7,name:"পিচ্ছিল বোর্ড",en:"Slippery Board",coins:9,queenReq:true,cpuErr:0.05,par:20,friction:0.991,turnLimit:0,color:"#607d8b",theme:{frame0:"#1a2a2a",frame1:"#5a6a6a",surface0:"#f0f5f5",surface1:"#d0d8d8"}},
+{id:8,name:"দ্রুত ফাইনাল",en:"Speed Final",coins:9,queenReq:true,cpuErr:0.045,par:18,friction:0.986,turnLimit:28,color:"#e040fb",theme:{frame0:"#2a0a3a",frame1:"#7a2a9a",surface0:"#ffe0ff",surface1:"#e0b0e8"}},
+{id:9,name:"বস — মাইন মাস্টার",en:"Boss",coins:9,queenReq:true,cpuErr:0.03,par:18,friction:0.986,turnLimit:26,color:"#ff1744",theme:{frame0:"#3a0000",frame1:"#9a1010",surface0:"#ffe0e0",surface1:"#e8b0b0"}},
+{id:10,name:"চ্যাম্পিয়ন",en:"Champion",coins:9,queenReq:true,cpuErr:0.018,par:16,friction:0.986,turnLimit:24,color:"#ffd600",theme:{frame0:"#2a2a00",frame1:"#8a7a00",surface0:"#fff8d0",surface1:"#e8d8a0"}},
+];
+let currentStage=STAGES[0];
+let save={unlocked:1,stars:{},best:{},score:0,settings:{sfx:true,music:true,vib:true,quality:"HIGH",striker:"#2563eb"}};
+try{const s=JSON.parse(localStorage.getItem('carromOurBDV1')||'null'); if(s) save={...save,...s,settings:{...save.settings,...(s.settings||{})}};}catch(e){}
+function persist(){try{localStorage.setItem('carromOurBDV1',JSON.stringify(save));}catch(e){}}
+// AUDIO
+let audioCtx=null, sfxGain=null, musicGain=null, musicTimer=null, musicStep=0;
+function initAudio(){ if(audioCtx){ if(audioCtx.state==='suspended') audioCtx.resume(); return;} try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return;} sfxGain=audioCtx.createGain(); sfxGain.gain.value=0.9; sfxGain.connect(audioCtx.destination); musicGain=audioCtx.createGain(); musicGain.gain.value=0.14; musicGain.connect(audioCtx.destination); }
+function tone(f1,f2,dur,type,vol,delay,dest){ if(!audioCtx||!save.settings.sfx) return; const now=audioCtx.currentTime+(delay||0); const o=audioCtx.createOscillator(),g=audioCtx.createGain(); o.connect(g); g.connect(dest||sfxGain); o.type=type||'sine'; o.frequency.setValueAtTime(f1,now); if(f1!==f2) o.frequency.exponentialRampToValueAtTime(Math.max(1,f2),now+dur); g.gain.setValueAtTime(vol||0.05,now); g.gain.exponentialRampToValueAtTime(0.0008,now+dur); o.start(now); o.stop(now+dur+0.02); }
+function noiseBurst(dur,vol,cf,ce){ if(!audioCtx||!save.settings.sfx) return; const now=audioCtx.currentTime; const len=Math.max(1,Math.floor(audioCtx.sampleRate*dur)); const buf=audioCtx.createBuffer(1,len,audioCtx.sampleRate); const d=buf.getChannelData(0); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len); const src=audioCtx.createBufferSource(); src.buffer=buf; const fl=audioCtx.createBiquadFilter(); fl.type='lowpass'; fl.frequency.setValueAtTime(cf||2000,now); fl.frequency.exponentialRampToValueAtTime(ce||200,now+dur); const g=audioCtx.createGain(); src.connect(fl); fl.connect(g); g.connect(sfxGain); g.gain.setValueAtTime(vol||0.06,now); g.gain.exponentialRampToValueAtTime(0.0008,now+dur); src.start(now); src.stop(now+dur+0.02); }
+let lastHitSound=0;
+const SFX={strike(p){ noiseBurst(0.04,0.03+p*0.03,5000,800); tone(700,250,0.06,'square',0.03+p*0.02); },hit(i){ const now=performance.now(); if(now-lastHitSound<22) return; lastHitSound=now; const v=Math.min(0.05,i*0.00008); tone(1400+Math.random()*400,800,0.025,'sine',v); noiseBurst(0.012,v*0.6,3500,1200); },wall(){ noiseBurst(0.02,0.025,1000,200); },pocket(){ tone(900,600,0.07,'sine',0.05); setTimeout(()=>tone(600,380,0.1,'sine',0.04),55); setTimeout(()=>tone(380,220,0.14,'sine',0.03),145); },foul(){ tone(380,180,0.15,'sawtooth',0.05); setTimeout(()=>tone(280,110,0.28,'sawtooth',0.045),140); },turn(){ tone(520,720,0.1,'sine',0.03); },win(){ [523,659,784,1047,784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,f,0.16,'square',0.05),i*120)); },tap(){ tone(800,1000,0.04,'sine',0.03); }};
+function startMusic(){ stopMusic(); if(!audioCtx||!save.settings.music) return; const scale=[0,4,7,12,7,4]; musicStep=0; musicTimer=setInterval(()=>{ if(!audioCtx||state!=='playing'||!save.settings.music) return; const f=196*Math.pow(2,scale[musicStep%scale.length]/12); const now=audioCtx.currentTime; const o=audioCtx.createOscillator(),g=audioCtx.createGain(); o.type=musicStep%4===0?'triangle':'sine'; o.frequency.value=f; o.connect(g); g.connect(musicGain); g.gain.setValueAtTime(0.08,now); g.gain.exponentialRampToValueAtTime(0.001,now+0.35); o.start(now); o.stop(now+0.4); musicStep++; },380); }
+function stopMusic(){ if(musicTimer){clearInterval(musicTimer); musicTimer=null;} }
+// GAME STATE
+const game={state:'menu',mode:1,stageId:0,turn:0,phase:'idle',coins:[],striker:null,strikerMinX:0,strikerMaxX:0,moving:false,dragMode:null,dragOffset:0,aimPoint:null,whitePocketed:0,blackPocketed:0,queenPocketedBy:-1,queenSecured:false,pocketedThisTurn:[],strikerPocketedThisTurn:false,particles:[],message:'',messageTimer:0,winner:-1,endingTurn:false,turnCount:0,score:0,shots:0,fouls:0,queenOnly:false,queenOnlyPlayer:-1,paused:false,cpuTimeout:null,turnTimeout:null};
+function setupBoard(){
+  // FIXED: board fits between HUD (top) and bottom power area, never under HUD
+  const topReserve=66, bottomReserve=64;
+  const availW=W-16, availH=H-topReserve-bottomReserve-16;
+  const bsize=Math.max(200,Math.min(availW,availH));
+  const bx=(W-bsize)/2, by=topReserve+((H-topReserve-bottomReserve)-bsize)/2;
+  const border=bsize*0.055, px=bx+border, py=by+border, ps=bsize-border*2;
+  const old=board;
+  board={x:bx,y:by,size:bsize,border,px,py,ps,cx:px+ps/2,cy:py+ps/2,coinR:ps*0.0225,strikerR:ps*0.029,pocketR:ps*0.042,pockets:[{x:px,y:py},{x:px+ps,y:py},{x:px+ps,y:py+ps},{x:px,y:py+ps}],baseLine:{bottom:{y:py+ps-ps*0.155,x1:px+ps*0.14,x2:px+ps*0.86},top:{y:py+ps*0.155,x1:px+ps*0.14,x2:px+ps*0.86}}};
+  // FIXED: on resize, scale coins/striker proportionally instead of losing positions
+  if(old && game.coins.length){
+    const sx=ps/old.ps, sy=ps/old.ps;
+    const ox=px-old.px, oy=py-old.py;
+    for(const c of game.coins){ c.x=px+(c.x-old.px)*sx; c.y=py+(c.y-old.py)*sy; c.r=board.coinR; }
+    if(game.striker){ game.striker.x=px+(game.striker.x-old.px)*sx; game.striker.y=py+(game.striker.y-old.py)*sy; game.striker.r=board.strikerR; game.strikerMinX=board.baseLine[game.turn===0?'bottom':'top'].x1+game.striker.r; game.strikerMaxX=board.baseLine[game.turn===0?'bottom':'top'].x2-game.striker.r; }
+  }
+  renderBoardCache();
+}
+function renderBoardCache(){
+  boardCanvas=document.createElement('canvas'); boardCanvas.width=Math.round(board.size*DPR); boardCanvas.height=Math.round(board.size*DPR); const bc=boardCanvas.getContext('2d'); bc.scale(DPR,DPR);
+  const s=board.size, border=board.border, ps=board.ps, th=currentStage.theme;
+  const fg=bc.createLinearGradient(0,0,s,s); fg.addColorStop(0,th.frame0); fg.addColorStop(0.3,th.frame1); fg.addColorStop(0.6,th.frame1); fg.addColorStop(1,th.frame0); bc.fillStyle=fg; bc.fillRect(0,0,s,s);
+  bc.strokeStyle='rgba(0,0,0,0.12)'; bc.lineWidth=1; for(let i=0;i<18;i++){ const y=(i/18)*s; bc.beginPath(); bc.moveTo(0,y); bc.bezierCurveTo(s*0.3,y+Math.sin(i)*4,s*0.6,y+Math.cos(i*1.3)*4,s,y+Math.sin(i*2)*3); bc.stroke(); }
+  const playX=border, playY=border, playSize=ps;
+  const sg=bc.createRadialGradient(playX+playSize/2,playY+playSize/2,0,playX+playSize/2,playY+playSize/2,playSize*0.75); sg.addColorStop(0,th.surface0); sg.addColorStop(1,th.surface1); bc.fillStyle=sg; bc.fillRect(playX,playY,playSize,playSize);
+  bc.strokeStyle='rgba(180,150,100,0.12)'; for(let i=0;i<30;i++){ const y=playY+(i/30)*playSize; bc.beginPath(); bc.moveTo(playX,y); bc.lineTo(playX+playSize,y+Math.sin(i*1.7)*1.5); bc.stroke(); }
+  const cx=board.cx-board.x, cy=board.cy-board.y, centerR=ps*0.15, innerR=ps*0.115, coreR=ps*0.055;
+  bc.strokeStyle='rgba(140,80,30,0.55)'; bc.lineWidth=2; bc.beginPath(); bc.arc(cx,cy,centerR,0,Math.PI*2); bc.stroke(); bc.lineWidth=1.5; bc.beginPath(); bc.arc(cx,cy,innerR,0,Math.PI*2); bc.stroke();
+  for(let i=0;i<16;i++){ const a=(i/16)*Math.PI*2; bc.beginPath(); bc.moveTo(cx+Math.cos(a)*coreR,cy+Math.sin(a)*coreR); bc.lineTo(cx+Math.cos(a)*(innerR-3),cy+Math.sin(a)*(innerR-3)); bc.stroke(); } bc.beginPath(); bc.arc(cx,cy,coreR,0,Math.PI*2); bc.stroke();
+  for(const side of ['bottom','top']){ const bl=board.baseLine[side]; const blY=bl.y-board.y, x1=bl.x1-board.x, x2=bl.x2-board.x, gap=board.coinR*1.15, endR=board.coinR*1.25; bc.strokeStyle='rgba(120,60,20,0.8)'; bc.lineWidth=2; bc.beginPath(); bc.moveTo(x1,blY-gap); bc.lineTo(x2,blY-gap); bc.moveTo(x1,blY+gap); bc.lineTo(x2,blY+gap); bc.stroke(); bc.fillStyle='rgba(220,170,110,0.55)'; bc.beginPath(); bc.arc(x1,blY,endR,0,Math.PI*2); bc.arc(x2,blY,endR,0,Math.PI*2); bc.fill(); bc.strokeStyle='rgba(120,60,20,0.9)'; bc.beginPath(); bc.arc(x1,blY,endR,0,Math.PI*2); bc.stroke(); bc.beginPath(); bc.arc(x2,blY,endR,0,Math.PI*2); bc.stroke(); }
+  for(const p of board.pockets){ const lx=p.x-board.x, ly=p.y-board.y, pr=board.pocketR; bc.fillStyle='#3a2010'; bc.beginPath(); bc.arc(lx,ly,pr*1.22,0,Math.PI*2); bc.fill(); const pg=bc.createRadialGradient(lx,ly,0,lx,ly,pr); pg.addColorStop(0,'#000'); pg.addColorStop(0.72,'#0a0603'); pg.addColorStop(1,'#1a0e05'); bc.fillStyle=pg; bc.beginPath(); bc.arc(lx,ly,pr,0,Math.PI*2); bc.fill(); bc.strokeStyle='rgba(0,0,0,0.7)'; bc.lineWidth=2; bc.beginPath(); bc.arc(lx,ly,pr,0,Math.PI*2); bc.stroke(); }
+}
+function makeCoin(x,y,type){ let color,edge; if(type==='white'){color='#f5ead0';edge='#a89870';} else if(type==='black'){color='#2a2420';edge='#0a0806';} else if(type==='queen'){color='#c42030';edge='#7a0e1a';} else {color=save.settings.striker;edge='#0a0a0a';} return {x,y,vx:0,vy:0,r:type==='striker'?board.strikerR:board.coinR,type,color,edge,mass:type==='striker'?2.2:1,pocketed:false,pocketAnim:0,pocketOrigin:null}; }
+function findFreeSpot(minDist){ // FIXED: returned queen/coin never overlaps
+  for(let tries=0;tries<60;tries++){ const a=Math.random()*Math.PI*2, d=rand(0,board.ps*0.22); const x=board.cx+Math.cos(a)*d, y=board.cy+Math.sin(a)*d; let ok=true; for(const c of game.coins){ if(!c.pocketed && Math.hypot(c.x-x,c.y-y)<board.coinR*2.3){ ok=false; break; } } if(game.striker && !game.striker.pocketed && Math.hypot(game.striker.x-x,game.striker.y-y)<board.coinR*2.5) ok=false; if(ok) return {x,y}; }
+  return {x:board.cx+board.coinR*3,y:board.cy};
+}
+function setupCoins(){
+  game.coins=[]; const cr=board.coinR, cx=board.cx, cy=board.cy;
+  const n=currentStage.coins;
+  game.coins.push(makeCoin(cx,cy,'queen'));
+  // Inner ring
+  const inner=Math.min(6,Math.max(0,(n-1)*2-6)); // not used, we build by total
+  // Build: place white/black alternating in rings, total = 2*n coins + queen
+  const positions=[];
+  const d1=cr*2.15; for(let i=0;i<6;i++){ const a=(Math.PI/3)*i+Math.PI/6; positions.push([cx+Math.cos(a)*d1,cy+Math.sin(a)*d1]); }
+  const d2=cr*4.15; for(let i=0;i<12;i++){ const a=(Math.PI/6)*i; positions.push([cx+Math.cos(a)*d2,cy+Math.sin(a)*d2]); }
+  // For small stages, take first 2*n positions; for full, use all 18
+  const need=2*n;
+  const use=positions.slice(0,Math.min(need,positions.length));
+  // If need > positions (full game needs 18), positions already 18, ok
+  for(let i=0;i<use.length;i++){ const type=i%2===0?'white':'black'; game.coins.push(makeCoin(use[i][0],use[i][1],type)); }
+  // For 9-coin stages, positions = 18, use = 18, good. For 3-coin stages, use = 6 (3W+3B)
+}
+function setupStrikerForTurn(){
+  const bl=game.turn===0?board.baseLine.bottom:board.baseLine.top;
+  if(!game.striker) game.striker=makeCoin(board.cx,bl.y,'striker');
+  game.striker.x=board.cx; game.striker.y=bl.y; game.striker.vx=0; game.striker.vy=0; game.striker.pocketed=false; game.striker.pocketAnim=0; game.striker.pocketOrigin=null; game.striker.color=save.settings.striker;
+  game.strikerMinX=bl.x1+game.striker.r; game.strikerMaxX=bl.x2-game.striker.r;
+}
+
+function startGame(mode, stageId){
+  initAudio(); clearTimeout(game.cpuTimeout); clearTimeout(game.turnTimeout);
+  game.mode=mode; game.stageId=stageId||0;
+  if(mode===1 && stageId){ currentStage=STAGES.find(s=>s.id===stageId)||STAGES[0]; } else if(mode===1){ currentStage=STAGES[0]; }
+  else { currentStage={...STAGES[3], name:"২ প্লেয়ার", coins:9, queenReq:true, cpuErr:0, par:99, turnLimit:0}; }
+  game.turn=0; game.state='playing'; state='playing'; game.phase='idle'; game.whitePocketed=0; game.blackPocketed=0; game.queenPocketedBy=-1; game.queenSecured=false; game.pocketedThisTurn=[]; game.strikerPocketedThisTurn=false; game.particles=[]; game.message=''; game.messageTimer=0; game.winner=-1; game.moving=false; game.dragMode=null; game.aimPoint=null; game.endingTurn=false; game.turnCount=0; game.score=0; game.shots=0; game.fouls=0; game.queenOnly=false; game.queenOnlyPlayer=-1; game.paused=false;
+  setupBoard(); setupCoins(); setupStrikerForTurn();
+  game.message=mode===2?'২ প্লেয়ার — সাদার চাল!':`স্টেজ ${currentStage.id} — ${currentStage.name}`; game.messageTimer=2.2;
+  showScreen('none'); document.getElementById('hud').classList.add('active'); document.getElementById('hudBtns').classList.add('active'); document.getElementById('turnBanner').classList.add('active');
+  updateHUD(); startMusic();
+}
+const FRICTION_BASE=0.986; const STOP_SPEED=4;
+function allBodies(){ const arr=[]; for(const c of game.coins) if(!c.pocketed) arr.push(c); if(game.striker && !game.striker.pocketed) arr.push(game.striker); return arr; }
+function inPocket(obj){ for(const p of board.pockets){ if(Math.hypot(obj.x-p.x,obj.y-p.y)<board.pocketR) return p; } return null; }
+function resolveCollision(a,b){
+  const dx=b.x-a.x, dy=b.y-a.y, dsq=dx*dx+dy*dy, md=a.r+b.r; if(dsq>=md*md||dsq<0.0001) return;
+  const d=Math.sqrt(dsq), nx=dx/d, ny=dy/d; const dvx=b.vx-a.vx, dvy=b.vy-a.vy; const dvn=dvx*nx+dvy*ny; if(dvn>=0) return;
+  const mA=a.mass,mB=b.mass; const j=2*dvn/(1/mA+1/mB); a.vx+=(j/mA)*nx; a.vy+=(j/mA)*ny; b.vx-=(j/mB)*nx; b.vy-=(j/mB)*ny;
+  const overlap=md-d, totalM=mA+mB; a.x-=nx*overlap*(mB/totalM); a.y-=ny*overlap*(mB/totalM); b.x+=nx*overlap*(mA/totalM); b.y+=ny*overlap*(mA/totalM);
+  const intensity=Math.abs(dvn); if(intensity>15) SFX.hit(intensity);
+}
+function updatePhysics(dt){
+  if(!game.moving||game.paused) return;
+  const bodies=allBodies(); const fr=Math.pow(currentStage.friction||FRICTION_BASE, dt*60);
+  // FIXED: sub-steps so fast striker/coins never tunnel through coins
+  const sub=3, sdt=dt/sub;
+  for(let s=0;s<sub;s++){
+    for(const o of bodies){ if(o.pocketed) continue; o.x+=o.vx*sdt; o.y+=o.vy*sdt; const sfr=Math.pow(currentStage.friction||FRICTION_BASE, sdt*60); o.vx*=sfr; o.vy*=sfr; const sp=Math.hypot(o.vx,o.vy); if(sp<STOP_SPEED){o.vx=0;o.vy=0;} }
+    for(const o of bodies){ if(o.pocketed) continue; const p=inPocket(o); if(p){ o.pocketed=true; o.pocketAnim=0.5; o.pocketOrigin={x:p.x,y:p.y}; onPocket(o,p); } }
+    const xmin=board.px,xmax=board.px+board.ps,ymin=board.py,ymax=board.py+board.ps,wallRest=0.82;
+    for(const o of bodies){ if(o.pocketed) continue; if(o.x-o.r<xmin){o.x=xmin+o.r;o.vx=Math.abs(o.vx)*wallRest; if(Math.abs(o.vx)>20) SFX.wall();} if(o.x+o.r>xmax){o.x=xmax-o.r;o.vx=-Math.abs(o.vx)*wallRest; if(Math.abs(o.vx)>20) SFX.wall();} if(o.y-o.r<ymin){o.y=ymin+o.r;o.vy=Math.abs(o.vy)*wallRest; if(Math.abs(o.vy)>20) SFX.wall();} if(o.y+o.r>ymax){o.y=ymax-o.r;o.vy=-Math.abs(o.vy)*wallRest; if(Math.abs(o.vy)>20) SFX.wall();} }
+    const active=bodies.filter(b=>!b.pocketed);
+    for(let iter=0;iter<2;iter++){ for(let i=0;i<active.length;i++) for(let j=i+1;j<active.length;j++) resolveCollision(active[i],active[j]); }
+  }
+  const stillMoving=bodies.some(b=>!b.pocketed&&(Math.abs(b.vx)>0.5||Math.abs(b.vy)>0.5));
+  if(!stillMoving){ game.moving=false; game.phase='result'; evaluateTurn(); }
+  for(const o of [...game.coins,game.striker]){ if(!o) continue; if(o.pocketed&&o.pocketAnim>0) o.pocketAnim-=dt; }
+}
+function onPocket(obj,pocket){
+  if(obj.type==='striker'){ game.strikerPocketedThisTurn=true; game.pocketedThisTurn.push({type:'striker'}); SFX.foul(); }
+  else { game.pocketedThisTurn.push({type:obj.type}); SFX.pocket(); if(obj.type==='white') game.whitePocketed++; else if(obj.type==='black') game.blackPocketed++; spawnPocketParticles(pocket.x,pocket.y,obj.color); if(save.settings.vib&&navigator.vibrate) navigator.vibrate(30); if(obj.type==='white'||obj.type==='black') game.score+=100; }
+}
+function evaluateTurn(){
+  const player=game.turn; const ownType=player===0?'white':'black'; const oppType=player===0?'black':'white'; const targetN=currentStage.coins;
+  let ownPocketed=0, oppPocketed=0, queenPocketed=false, strikerPocketed=false;
+  for(const p of game.pocketedThisTurn){ if(p.type===ownType) ownPocketed++; else if(p.type===oppType) oppPocketed++; else if(p.type==='queen') queenPocketed=true; else if(p.type==='striker') strikerPocketed=true; }
+  // FIXED queen-only: if player already cleared all own coins, pocketing queen alone wins
+  if(game.queenOnly && game.queenOnlyPlayer===player && queenPocketed && !strikerPocketed){
+    game.queenPocketedBy=player; game.queenSecured=true; game.score+=300;
+    finishGame(player); return;
+  }
+  // FIXED queen logic: queen is secured only if own coin in same turn, else returns to free spot
+  if(queenPocketed){
+    if(ownPocketed>0){ game.queenPocketedBy=player; game.queenSecured=true; game.score+=300; game.message='👑 কুইন + কভার! +300'; }
+    else {
+      const queen=game.coins.find(c=>c.type==='queen');
+      if(queen){ const spot=findFreeSpot(); queen.pocketed=false; queen.pocketAnim=0; queen.pocketOrigin=null; queen.x=spot.x; queen.y=spot.y; queen.vx=0; queen.vy=0; }
+      game.message='👑 কুইন কভার হয়নি — ফিরে এলো'; game.queenPocketedBy=-1;
+    }
+  }
+  // FIXED win logic: need all own + queen (if required). If all own but queen not secured, enter queen-only phase.
+  const ownTotal=player===0?game.whitePocketed:game.blackPocketed;
+  const queenOk=!currentStage.queenReq || game.queenPocketedBy===player;
+  const queenByOpp=game.queenPocketedBy===(1-player);
+  if(ownTotal>=targetN){
+    if(queenOk){ finishGame(player); return; }
+    if(queenByOpp){ finishGame(1-player); return; }
+    // All own pocketed but queen still on board -> queen-only phase for this player
+    if(!game.queenPocketedBy || game.queenPocketedBy===-1){ game.queenOnly=true; game.queenOnlyPlayer=player; game.message='👑 এখন শুধু কুইন বাকি!'; game.messageTimer=2; game.pocketedThisTurn=[]; game.strikerPocketedThisTurn=false; game.turnCount++; scheduleNextTurn(true); return; }
+  }
+  // Turn limit check (stages 8,9,10)
+  if(currentStage.turnLimit && game.turnCount>=currentStage.turnLimit){
+    const w=game.whitePocketed, b=game.blackPocketed; const winPlayer=w>b?0:(b>w?1:(game.queenPocketedBy>=0?game.queenPocketedBy:player)); finishGame(winPlayer,'time'); return;
+  }
+  let continueTurn=false;
+  if(strikerPocketed){
+    game.fouls++; game.message='⚠️ স্ট্রাইকার পকেট — ফাউল!';
+    // Return one own coin to free spot (FIXED: no overlap)
+    const ownCount=player===0?game.whitePocketed:game.blackPocketed;
+    if(ownCount>0){ const coin=game.coins.find(c=>c.pocketed&&c.type===ownType); if(coin){ const spot=findFreeSpot(); coin.pocketed=false; coin.pocketAnim=0; coin.pocketOrigin=null; coin.x=spot.x; coin.y=spot.y; coin.vx=0; coin.vy=0; if(player===0) game.whitePocketed--; else game.blackPocketed--; } }
+    continueTurn=false;
+  } else if(queenPocketed && ownPocketed>0){ game.message='👑 কুইন + কভার!'; continueTurn=true; }
+  else if(ownPocketed>0){ game.message=`+${ownPocketed} ${ownType==='white'?'সাদা':'কালো'} কয়েন!`; continueTurn=true; }
+  else if(oppPocketed>0){ game.message='প্রতিপক্ষের কয়েন পড়েছে'; continueTurn=false; }
+  else { game.message='কোনো কয়েন পড়েনি'; continueTurn=false; }
+  // Queen-only: missed queen shot -> turn passes (opponent gets a chance)
+  if(game.queenOnly && game.queenOnlyPlayer===player && !queenPocketed){ continueTurn=false; }
+  game.pocketedThisTurn=[]; game.strikerPocketedThisTurn=false; game.messageTimer=1.8;
+  if(!continueTurn){ game.turn=1-game.turn; SFX.turn(); }
+  game.turnCount++;
+  scheduleNextTurn(continueTurn);
+}
+function scheduleNextTurn(continueTurn){
+  game.endingTurn=true;
+  clearTimeout(game.turnTimeout);
+  game.turnTimeout=setTimeout(()=>{ if(game.state!=='playing') return; setupStrikerForTurn(); game.phase='idle'; game.endingTurn=false; updateHUD();
+    if(game.mode===1 && game.turn===1){ clearTimeout(game.cpuTimeout); game.cpuTimeout=setTimeout(cpuTurn,700); }
+  },700);
+}
+function finishGame(winPlayer, reason){
+  game.winner=winPlayer; game.state='gameover'; state='gameover'; stopMusic();
+  const isPlayerWin = game.mode===2 ? true : (winPlayer===0); // in 2P, winner is a player, show as win
+  const playerWon = game.mode===1 ? (winPlayer===0) : true;
+  const finalScore=game.score + (playerWon?500:0) + (game.queenPocketedBy===winPlayer?0:0);
+  if(game.mode===1 && winPlayer===0){
+    // Stars
+    let stars=1; if(game.queenPocketedBy===0) stars++; if(game.turnCount<=currentStage.par) stars++; stars=Math.min(3,stars);
+    const prev=save.stars[currentStage.id]||0; if(stars>prev) save.stars[currentStage.id]=stars;
+    if(!save.best[currentStage.id]||finalScore>save.best[currentStage.id]) save.best[currentStage.id]=finalScore;
+    if(save.score<finalScore) save.score=finalScore;
+    if(currentStage.id>=save.unlocked && currentStage.id<10) save.unlocked=currentStage.id+1;
+    persist();
+    document.getElementById('completeStars').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+    document.getElementById('completeStats').innerHTML=`<b>${currentStage.name}</b> জিতেছো!<br>স্কোর: <b>${finalScore}</b> • চাল: ${game.turnCount} • ফাউল: ${game.fouls}<br>সাদা: ${game.whitePocketed}/${currentStage.coins} • কালো: ${game.blackPocketed}/${currentStage.coins} • কুইন: ${game.queenPocketedBy===0?'তুমি':'CPU'}`;
+    document.getElementById('nextBtn').textContent=currentStage.id===10?'🏆 চ্যাম্পিয়ন স্ক্রিন দেখো ➡️':'➡️ পরের স্টেজ';
+    showScreen('complete'); if(currentStage.id===10){ /* nextBtn will show winall */ }
+    SFX.win();
+  } else if(game.mode===1 && winPlayer!==0){
+    document.getElementById('overTitle').textContent='💥 CPU জিতেছে';
+    document.getElementById('overStats').innerHTML=`স্টেজ: ${currentStage.name}<br>সাদা: ${game.whitePocketed}/${currentStage.coins} • কালো: ${game.blackPocketed}/${currentStage.coins}<br>আবার চেষ্টা করো — তুমি পারবে!`;
+    showScreen('gameover'); SFX.foul();
+  } else {
+    // 2 Players - winner is the player
+    const winnerName=winPlayer===0?'Player 1 (সাদা)':'Player 2 (কালো)';
+    document.getElementById('overTitle').textContent=`🏆 ${winnerName} জিতেছে!`;
+    document.getElementById('overStats').innerHTML=`সাদা: ${game.whitePocketed}/${currentStage.coins} • কালো: ${game.blackPocketed}/${currentStage.coins}<br>অভিনন্দন!`;
+    showScreen('gameover'); SFX.win();
+  }
+  document.getElementById('hud').classList.remove('active'); document.getElementById('hudBtns').classList.remove('active'); document.getElementById('turnBanner').classList.remove('active'); document.getElementById('powerWrap').classList.remove('active');
+}
+function spawnPocketParticles(x,y,color){ for(let i=0;i<12;i++){ const a=Math.random()*Math.PI*2, sp=rand(40,180); game.particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:rand(0.35,0.7),maxLife:0.7,color:color||'#fff',size:rand(1.5,3.5)}); } }
+function updateParticles(dt){ for(const p of game.particles){ p.x+=p.vx*dt; p.y+=p.vy*dt; p.vx*=0.94; p.vy*=0.94; p.life-=dt; } game.particles=game.particles.filter(p=>p.life>0); }
+
+// CPU - FIXED: aims via pocket ghost position, not directly at coin
+function cpuTurn(){
+  if(game.state!=='playing'||game.phase!=='idle'||game.turn!==1||game.paused) return;
+  const s=game.striker; if(!s) return;
+  s.x=clamp(board.cx+rand(-board.ps*0.15,board.ps*0.15),game.strikerMinX,game.strikerMaxX);
+  const ownType='black'; const own=game.coins.filter(c=>!c.pocketed&&c.type===ownType);
+  const queen=game.coins.find(c=>!c.pocketed&&c.type==='queen');
+  // Decide target: queen if queen-only or (queen not secured and own left <=2 and own pocketed >0)
+  let candidates=[];
+  const needQueen = game.queenOnly || (game.queenPocketedBy===-1 && own.length<=2 && game.blackPocketed>0);
+  if(needQueen && queen) candidates.push({coin:queen, isQueen:true});
+  for(const c of own) candidates.push({coin:c,isQueen:false});
+  if(candidates.length===0){ if(queen) candidates.push({coin:queen,isQueen:true}); else return; }
+  // For each candidate + each pocket, compute ghost position and score
+  let best=null;
+  for(const cand of candidates){
+    for(const p of board.pockets){
+      const dx=p.x-cand.coin.x, dy=p.y-cand.coin.y, d=Math.hypot(dx,dy)||1;
+      const ux=dx/d, uy=dy/d;
+      const ghostX=cand.coin.x-ux*(cand.coin.r+s.r+1), ghostY=cand.coin.y-uy*(cand.coin.r+s.r+1);
+      // Ghost must be on board
+      if(ghostX<board.px+s.r||ghostX>board.px+board.ps-s.r||ghostY<board.py+s.r||ghostY>board.py+board.ps-s.r) continue;
+      // Path striker -> ghost must be clear
+      let blocked=false;
+      for(const c of game.coins){ if(c.pocketed||c===cand.coin) continue; const distToSeg=distPointToSegment(c.x,c.y,s.x,s.y,ghostX,ghostY); if(distToSeg<c.r+s.r+2){ blocked=true; break; } }
+      if(blocked) continue;
+      // Path coin -> pocket must be mostly clear
+      let blocked2=false;
+      for(const c of game.coins){ if(c.pocketed||c===cand.coin) continue; const d2=distPointToSegment(c.x,c.y,cand.coin.x,cand.coin.y,p.x,p.y); if(d2<c.r+cand.coin.r+1){ blocked2=true; break; } }
+      let score=d + (blocked2?120:0) + (cand.isQueen? -30:0);
+      // Prefer closer pockets and easier angles
+      const angleToGhost=Math.atan2(ghostY-s.y,ghostX-s.x);
+      const angleToCoin=Math.atan2(cand.coin.y-s.y,cand.coin.x-s.x);
+      const angleDiff=Math.abs(angleToGhost-angleToCoin);
+      score+=angleDiff*40;
+      if(!best||score<best.score) best={score,ghostX,ghostY,coin:cand.coin};
+    }
+  }
+  if(!best){
+    // Fallback: aim directly at random own coin (old behaviour, but with error)
+    const t=own.length?own[Math.floor(Math.random()*own.length)]:queen; if(!t) return;
+    best={ghostX:t.x,ghostY:t.y,coin:t};
+  }
+  const dx=best.ghostX-s.x, dy=best.ghostY-s.y, d=Math.hypot(dx,dy)||1;
+  const err=currentStage.cpuErr||0.08;
+  const angle=Math.atan2(dy,dx)+rand(-err,err);
+  const power=clamp(d/(board.ps*0.6),0.35,1);
+  const speed=380+power*780;
+  s.vx=Math.cos(angle)*speed; s.vy=Math.sin(angle)*speed;
+  game.moving=true; game.phase='moving'; game.pocketedThisTurn=[]; game.strikerPocketedThisTurn=false; game.dragMode=null; game.aimPoint=null; game.shots++; SFX.strike(power);
+}
+function distPointToSegment(px,py,x1,y1,x2,y2){ const dx=x2-x1, dy=y2-y1, len2=dx*dx+dy*dy; if(len2===0) return Math.hypot(px-x1,py-y1); let t=((px-x1)*dx+(py-y1)*dy)/len2; t=clamp(t,0,1); const cx=x1+t*dx, cy=y1+t*dy; return Math.hypot(px-cx,py-cy); }
+// RENDER
+function drawCoins(){ for(const c of game.coins){ if(c.pocketed&&c.pocketAnim<=0) continue; drawCoin(c); } if(game.striker && (!game.striker.pocketed||game.striker.pocketAnim>0)) drawCoin(game.striker); }
+function drawCoin(c){
+  let alpha=1, scale=1, x=c.x, y=c.y;
+  if(c.pocketed&&c.pocketAnim>0&&c.pocketOrigin){ const t=1-c.pocketAnim/0.5; alpha=1-t; scale=1-t*0.7; x=c.x+(c.pocketOrigin.x-c.x)*t; y=c.y+(c.pocketOrigin.y-c.y)*t; }
+  ctx.save(); ctx.globalAlpha=alpha;
+  ctx.fillStyle='rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(x+1.5,y+2.5,c.r*scale,0,Math.PI*2); ctx.fill();
+  const r=c.r*scale;
+  if(c.type==='striker'){
+    const g=ctx.createRadialGradient(x-r*0.4,y-r*0.4,r*0.1,x,y,r*1.1); const col=save.settings.striker; g.addColorStop(0,'#ffffff'); g.addColorStop(0.35,col); g.addColorStop(1,'#0a0a0a'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.9)'; ctx.lineWidth=Math.max(1.5,r*0.12); ctx.beginPath(); ctx.arc(x,y,r*0.66,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle='#fef08a'; ctx.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+(i/10)*Math.PI*2; const rad=i%2===0?r*0.38:r*0.16; const px=x+Math.cos(a)*rad, py=y+Math.sin(a)*rad; i===0?ctx.moveTo(px,py):ctx.lineTo(px,py); } ctx.closePath(); ctx.fill();
+    // Baseline hint ring when idle and it's player's turn
+    if(game.phase==='idle' && !game.paused){ ctx.strokeStyle='rgba(255,255,255,0.5)'; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(x,y,r*1.4,0,Math.PI*2); ctx.stroke(); }
+  } else {
+    const g=ctx.createRadialGradient(x-r*0.4,y-r*0.4,r*0.1,x,y,r*1.05); g.addColorStop(0,lighten(c.color)); g.addColorStop(0.55,c.color); g.addColorStop(1,c.edge); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle=c.type==='queen'?'rgba(255,220,130,0.7)':'rgba(255,255,255,0.35)'; ctx.lineWidth=Math.max(0.8,r*0.09); ctx.beginPath(); ctx.arc(x,y,r*0.68,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle=c.type==='queen'?'#fde047':(c.type==='white'?'rgba(120,100,60,0.4)':'rgba(255,255,255,0.35)'); ctx.beginPath(); ctx.arc(x,y,r*0.2,0,Math.PI*2); ctx.fill();
+    if(c.type==='queen'){ ctx.fillStyle='#fff'; ctx.font=`bold ${r*0.7}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('👑',x,y+1); }
+    ctx.fillStyle=`rgba(255,255,255,${c.type==='black'?0.15:0.4})`; ctx.beginPath(); ctx.arc(x-r*0.32,y-r*0.35,r*0.24,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
+function lighten(hex){ const n=parseInt(hex.slice(1),16); const r=Math.min(255,((n>>16)&255)+55), g=Math.min(255,((n>>8)&255)+55), b=Math.min(255,(n&255)+55); return `rgb(${r},${g},${b})`; }
+function drawAim(){
+  if(!game.aimPoint||!game.striker||game.striker.pocketed) return; if(game.dragMode!=='aim') return; if(game.phase!=='idle') return;
+  const s=game.striker; const dx=game.aimPoint.x-s.x, dy=game.aimPoint.y-s.y, d=Math.hypot(dx,dy); if(d<5) return;
+  const power=clamp(d/(board.ps*0.6),0,1); const ux=dx/d, uy=dy/d;
+  // Ghost preview: show where striker will go + predicted first hit
+  const maxDist=Math.min(board.ps*0.7,board.ps*(0.3+power*0.6)); const len=Math.min(d,maxDist);
+  ctx.strokeStyle=`rgba(255,255,255,${0.35+power*0.55})`; ctx.lineWidth=Math.max(2,board.coinR*0.35); ctx.setLineDash([board.coinR*0.4,board.coinR*0.4]); ctx.lineDashOffset=-performance.now()/40; ctx.beginPath(); ctx.moveTo(s.x+ux*s.r,s.y+uy*s.r); ctx.lineTo(s.x+ux*(s.r+len),s.y+uy*(s.r+len)); ctx.stroke(); ctx.setLineDash([]);
+  const tipX=s.x+ux*(s.r+len), tipY=s.y+uy*(s.r+len), pr=board.coinR*(1+power*0.5);
+  const pg=ctx.createRadialGradient(tipX,tipY,0,tipX,tipY,pr); pg.addColorStop(0,`rgba(255,255,255,${0.9*power})`); pg.addColorStop(1,'rgba(255,255,255,0)'); ctx.fillStyle=pg; ctx.beginPath(); ctx.arc(tipX,tipY,pr,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle=`rgba(255,80,80,${0.7+power*0.3})`; ctx.lineWidth=2; const ch=board.coinR*0.9; ctx.beginPath(); ctx.moveTo(game.aimPoint.x-ch,game.aimPoint.y); ctx.lineTo(game.aimPoint.x+ch,game.aimPoint.y); ctx.moveTo(game.aimPoint.x,game.aimPoint.y-ch); ctx.lineTo(game.aimPoint.x,game.aimPoint.y+ch); ctx.stroke(); ctx.beginPath(); ctx.arc(game.aimPoint.x,game.aimPoint.y,ch*0.55,0,Math.PI*2); ctx.stroke();
+}
+function drawParticles(){ for(const p of game.particles){ const a=Math.max(0,p.life/p.maxLife); ctx.globalAlpha=a; ctx.fillStyle=p.color; ctx.beginPath(); ctx.arc(p.x,p.y,p.size*(0.4+a*0.6),0,Math.PI*2); ctx.fill(); } ctx.globalAlpha=1; }
+function drawButton(x,y,w,h,bg,textColor,label){ ctx.fillStyle=bg; roundRectPath(x,y,w,h,12); ctx.fill(); ctx.fillStyle='rgba(255,255,255,0.18)'; roundRectPath(x,y,w,h*0.5,12); ctx.fill(); ctx.fillStyle=textColor; ctx.font=`bold ${Math.min(h*0.4,20)}px -apple-system, sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(label,x+w/2,y+h/2); }
+function roundRectPath(x,y,w,h,r){ r=Math.min(r,w/2,h/2); ctx.beginPath(); ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r); ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h); ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r); ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath(); }
+function drawMenuCanvas(){
+  ctx.fillStyle='#120a04'; ctx.fillRect(0,0,W,H);
+  const g=ctx.createLinearGradient(0,0,W,H); g.addColorStop(0,'#2a1810'); g.addColorStop(0.5,'#120a04'); g.addColorStop(1,'#2a1810'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // Decorative mini board behind DOM menu (DOM menu is on top, so keep subtle)
+  ctx.fillStyle='rgba(255,255,255,0.03)'; ctx.fillRect(W*0.1,H*0.15,W*0.8,H*0.6);
+}
+function render(){
+  if(state==='menu'||state==='splash'){ drawMenuCanvas(); return; }
+  if(!board) return;
+  ctx.fillStyle='#120a04'; ctx.fillRect(0,0,W,H);
+  if(boardCanvas) ctx.drawImage(boardCanvas,board.x,board.y,board.size,board.size);
+  // Pocket glow when coin near pocket
+  for(const p of board.pockets){ let near=false; for(const c of game.coins){ if(!c.pocketed && Math.hypot(c.x-p.x,c.y-p.y)<board.pocketR*2.2) near=true; } if(near){ ctx.save(); ctx.strokeStyle='rgba(255,220,100,0.7)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(p.x,p.y,board.pocketR+3+Math.sin(performance.now()/200)*2,0,Math.PI*2); ctx.stroke(); ctx.restore(); } }
+  drawCoins(); drawAim(); drawParticles();
+  if(game.messageTimer>0 && game.message){
+    const alpha=Math.min(1,game.messageTimer*2); ctx.globalAlpha=alpha; const msgH=Math.max(32,H*0.045); const msgW=Math.min(W*0.86,380); const msgX=(W-msgW)/2; const msgY=66; ctx.fillStyle='rgba(0,0,0,0.78)'; roundRectPath(msgX,msgY,msgW,msgH,msgH/2); ctx.fill(); ctx.fillStyle='#fde047'; ctx.font=`bold ${Math.max(11,Math.min(15,msgH*0.42))}px -apple-system, sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(game.message,W/2,msgY+msgH/2); ctx.globalAlpha=1;
+  }
+  if(game.messageTimer>0) game.messageTimer-=1/60;
+}
+function updateHUD(){
+  if(game.mode===2){ document.getElementById('hudStage').textContent='২ প্লেয়ার'; }
+  else { document.getElementById('hudStage').textContent=`স্টেজ ${currentStage.id} • ${currentStage.name}`; }
+  document.getElementById('hudScore').textContent=game.score;
+  document.getElementById('hudWhite').textContent=`${game.whitePocketed}/${currentStage.coins}`;
+  document.getElementById('hudBlack').textContent=`${game.blackPocketed}/${currentStage.coins}`;
+  document.getElementById('hudQueen').textContent=game.queenPocketedBy===-1?'•':(game.queenPocketedBy===0?'W':'B');
+  const banner=document.getElementById('turnBanner');
+  if(state==='playing'){
+    let t=''; if(game.mode===1) t=game.turn===0?'⚪ তোমার চাল (সাদা)':'⚫ CPU-এর চাল (কালো)';
+    else t=game.turn===0?'⚪ Player 1 (সাদা)':'⚫ Player 2 (কালো)';
+    if(game.queenOnly) t+=' • 👑 শুধু কুইন!'; if(currentStage.turnLimit) t+=` • চাল ${game.turnCount}/${currentStage.turnLimit}`;
+    banner.textContent=t;
+  }
+}
+
+// UI
+function showScreen(name){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); if(name==='none') return; const el=document.getElementById(name); if(el) el.classList.add('active'); }
+function refreshMenu(){ document.getElementById('menuScore').textContent=save.score; let ts=0; for(let i=1;i<=10;i++) ts+=save.stars[i]||0; document.getElementById('menuStars').textContent=ts; document.getElementById('menuUnlock').textContent=save.unlocked; }
+function buildLevels(){ const grid=document.getElementById('levelsGrid'); grid.innerHTML=''; STAGES.forEach(st=>{ const locked=st.id>save.unlocked; const d=document.createElement('div'); d.className='lvl'+(locked?' locked':''); d.style.background=`linear-gradient(135deg,${st.color},#111)`; const stars=save.stars[st.id]||0; d.innerHTML=`<b>${locked?'🔒':'🎯'} স্টেজ ${st.id} — ${st.name}</b><span>${st.en}<br>${st.coins}W + ${st.coins}B + 👑 • কুইন ${st.queenReq?'লাগবেই':'লাগবে না'}<br>${st.turnLimit?`⏱️ চাল লিমিট ${st.turnLimit} • `:''}CPU ভুল: ${Math.round(st.cpuErr*100)}% • Par ${st.par} চাল</span><div class="stars">${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}</div><div style="font-size:11px">Best: ${save.best[st.id]||0}</div>`; d.onclick=()=>{ if(locked){ alert('এই স্টেজ এখনো লক! আগের স্টেজ জেতো।'); return; } startGame(1,st.id); }; grid.appendChild(d); }); }
+function goMenu(){ state='menu'; stopMusic(); clearTimeout(game.cpuTimeout); clearTimeout(game.turnTimeout); showScreen('menu'); document.getElementById('hud').classList.remove('active'); document.getElementById('hudBtns').classList.remove('active'); document.getElementById('turnBanner').classList.remove('active'); document.getElementById('powerWrap').classList.remove('active'); refreshMenu(); game.state='menu'; game.paused=false; }
+function pauseGame(){ if(state!=='playing') return; game.paused=true; state='paused'; stopMusic(); document.getElementById('pauseStage').textContent=game.mode===2?'২ প্লেয়ার':`স্টেজ ${currentStage.id} — ${currentStage.name}`; showScreen('pause'); }
+function resumeGame(){ if(state!=='paused') return; game.paused=false; state='playing'; startMusic(); showScreen('none'); }
+document.getElementById('playBtn').onclick=()=>{ initAudio(); SFX.tap(); startGame(1,save.unlocked); };
+document.getElementById('twoPlayerBtn').onclick=()=>{ initAudio(); SFX.tap(); startGame(2,0); };
+document.getElementById('levelsBtn').onclick=()=>{ buildLevels(); showScreen('levels'); };
+document.getElementById('settingsBtn').onclick=()=>{ syncSettingsUI(); showScreen('settings'); };
+document.getElementById('howtoBtn').onclick=()=>showScreen('howto');
+document.getElementById('resetBtn').onclick=()=>{ if(confirm('সব প্রগ্রেস মুছে ফেলবো?')){ localStorage.removeItem('carromOurBDV1'); location.reload(); } };
+document.querySelectorAll('[data-nav="menu"]').forEach(b=>b.onclick=()=>goMenu());
+document.querySelectorAll('[data-nav="levels"]').forEach(b=>b.onclick=()=>{ buildLevels(); showScreen('levels'); });
+document.getElementById('pauseBtn').onclick=()=>pauseGame();
+document.getElementById('homeBtn').onclick=()=>goMenu();
+document.getElementById('restartBtn').onclick=()=>{ if(confirm('এই ম্যাচ আবার শুরু করবো?')) startGame(game.mode, game.stageId||0); };
+document.getElementById('resumeBtn').onclick=()=>resumeGame();
+document.getElementById('pauseRestartBtn').onclick=()=>{ startGame(game.mode, game.stageId||0); };
+document.getElementById('retryBtn').onclick=()=>{ startGame(game.mode, game.stageId||0); };
+document.getElementById('replayBtn').onclick=()=>{ startGame(game.mode, game.stageId||0); };
+document.getElementById('nextBtn').onclick=()=>{ if(currentStage.id===10){ showScreen('winall'); } else { startGame(1,currentStage.id+1); } };
+function syncSettingsUI(){ document.getElementById('sfxToggle').textContent=save.settings.sfx?'ON':'OFF'; document.getElementById('sfxToggle').className=save.settings.sfx?'':'off'; document.getElementById('musicToggle').textContent=save.settings.music?'ON':'OFF'; document.getElementById('musicToggle').className=save.settings.music?'':'off'; document.getElementById('vibToggle').textContent=save.settings.vib?'ON':'OFF'; document.getElementById('vibToggle').className=save.settings.vib?'':'off'; document.getElementById('qualityToggle').textContent=save.settings.quality; const names={'#2563eb':'🔵 নীল','#dc2626':'🔴 লাল','#22c55e':'🟢 সবুজ','#eab308':'🟡 হলুদ'}; document.getElementById('strikerColorBtn').textContent=names[save.settings.striker]||'🔵 নীল'; document.getElementById('strikerColorBtn').style.background=save.settings.striker; }
+document.getElementById('sfxToggle').onclick=()=>{ save.settings.sfx=!save.settings.sfx; persist(); syncSettingsUI(); if(save.settings.sfx) SFX.tap(); };
+document.getElementById('musicToggle').onclick=()=>{ save.settings.music=!save.settings.music; persist(); syncSettingsUI(); if(!save.settings.music) stopMusic(); else if(state==='playing') startMusic(); };
+document.getElementById('vibToggle').onclick=()=>{ save.settings.vib=!save.settings.vib; persist(); syncSettingsUI(); };
+document.getElementById('qualityToggle').onclick=()=>{ save.settings.quality=save.settings.quality==='HIGH'?'LOW':'HIGH'; persist(); syncSettingsUI(); resize(); };
+const strikerColors=['#2563eb','#dc2626','#22c55e','#eab308']; let strikerIdx=strikerColors.indexOf(save.settings.striker); if(strikerIdx<0) strikerIdx=0;
+document.getElementById('strikerColorBtn').onclick=()=>{ strikerIdx=(strikerIdx+1)%strikerColors.length; save.settings.striker=strikerColors[strikerIdx]; persist(); syncSettingsUI(); if(game.striker) game.striker.color=save.settings.striker; };
+// INPUT - FIXED: striker drag vs aim drag separated, keyboard support, power meter
+function onPointerDown(x,y){
+  initAudio();
+  if(state==='splash'){ state='menu'; showScreen('menu'); refreshMenu(); return; }
+  if(state!=='playing'||game.paused) return;
+  if(game.phase!=='idle') return;
+  if(game.mode===1 && game.turn===1) return;
+  const s=game.striker; if(!s||s.pocketed) return;
+  const d=Math.hypot(x-s.x,y-s.y);
+  if(d<s.r*2.6){ game.dragMode='position'; game.dragOffset=x-s.x; return; }
+  if(x>=board.px && x<=board.px+board.ps && y>=board.py && y<=board.py+board.ps){ game.dragMode='aim'; game.aimPoint={x,y}; document.getElementById('powerWrap').classList.add('active'); }
+}
+function onPointerMove(x,y){
+  if(game.dragMode==='position'){ const s=game.striker; if(!s) return; s.x=clamp(x-game.dragOffset,game.strikerMinX,game.strikerMaxX); }
+  else if(game.dragMode==='aim'){ game.aimPoint={x,y}; const s=game.striker; if(s){ const dd=Math.hypot(x-s.x,y-s.y); const power=clamp(dd/(board.ps*0.6),0,1); document.getElementById('powerBar').style.width=(power*100)+'%'; document.getElementById('powerLabel').textContent=`POWER ${Math.round(power*100)}% — ছাড়লেই শট`; } }
+}
+function onPointerUp(){
+  document.getElementById('powerWrap').classList.remove('active');
+  if(game.dragMode==='position'){ game.dragMode=null; return; }
+  if(game.dragMode==='aim'){
+    const s=game.striker;
+    if(s && game.aimPoint && !s.pocketed && game.phase==='idle'){
+      const dx=game.aimPoint.x-s.x, dy=game.aimPoint.y-s.y, d=Math.hypot(dx,dy);
+      if(d>10){ const power=clamp(d/(board.ps*0.6),0.05,1); const speed=380+power*900; s.vx=(dx/d)*speed; s.vy=(dy/d)*speed; game.moving=true; game.phase='moving'; game.pocketedThisTurn=[]; game.strikerPocketedThisTurn=false; game.shots++; SFX.strike(power); }
+    }
+    game.dragMode=null; game.aimPoint=null;
+  }
+}
+canvas.addEventListener('touchstart',e=>{ e.preventDefault(); if(e.touches[0]){ const r=canvas.getBoundingClientRect(); onPointerDown(e.touches[0].clientX-r.left,e.touches[0].clientY-r.top); } },{passive:false});
+canvas.addEventListener('touchmove',e=>{ e.preventDefault(); if(e.touches[0]){ const r=canvas.getBoundingClientRect(); onPointerMove(e.touches[0].clientX-r.left,e.touches[0].clientY-r.top); } },{passive:false});
+canvas.addEventListener('touchend',e=>{ e.preventDefault(); onPointerUp(); },{passive:false});
+canvas.addEventListener('touchcancel',e=>{ e.preventDefault(); onPointerUp(); },{passive:false});
+let mouseDown=false;
+canvas.addEventListener('mousedown',e=>{ mouseDown=true; const r=canvas.getBoundingClientRect(); onPointerDown(e.clientX-r.left,e.clientY-r.top); });
+canvas.addEventListener('mousemove',e=>{ if(!mouseDown) return; const r=canvas.getBoundingClientRect(); onPointerMove(e.clientX-r.left,e.clientY-r.top); });
+canvas.addEventListener('mouseup',()=>{ mouseDown=false; onPointerUp(); });
+canvas.addEventListener('mouseleave',()=>{ if(mouseDown){ mouseDown=false; onPointerUp(); } });
+// Keyboard: Left/Right move striker, Space shoots toward last aim / straight up
+let aimAngle=-Math.PI/2, aimPower=0.6;
+window.addEventListener('keydown',e=>{
+  initAudio();
+  if(e.key==='Enter'||e.key===' '){ if(state==='menu'){ startGame(1,save.unlocked); return; } if(state==='gameover'){ startGame(game.mode,game.stageId||0); return; } }
+  if(state!=='playing'||game.paused) { if(e.key==='p'||e.key==='P'){ if(state==='paused') resumeGame(); } return; }
+  if(e.key==='p'||e.key==='P'){ pauseGame(); return; }
+  if(e.key==='Escape'){ goMenu(); return; }
+  const s=game.striker; if(!s||game.phase!=='idle') return;
+  if(game.mode===1 && game.turn===1) return;
+  if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A'){ s.x=clamp(s.x-12,game.strikerMinX,game.strikerMaxX); }
+  if(e.key==='ArrowRight'||e.key==='d'||e.key==='D'){ s.x=clamp(s.x+12,game.strikerMinX,game.strikerMaxX); }
+  if(e.key==='ArrowUp'||e.key==='w'||e.key==='W'){ aimAngle-=0.08; game.aimPoint={x:s.x+Math.cos(aimAngle)*120,y:s.y+Math.sin(aimAngle)*120}; game.dragMode='aim'; }
+  if(e.key==='ArrowDown'||e.key==='s'||e.key==='S'){ aimAngle+=0.08; game.aimPoint={x:s.x+Math.cos(aimAngle)*120,y:s.y+Math.sin(aimAngle)*120}; game.dragMode='aim'; }
+  if(e.key===' '){ e.preventDefault(); if(game.aimPoint){ const dx=game.aimPoint.x-s.x, dy=game.aimPoint.y-s.y, d=Math.hypot(dx,dy)||1; const power=clamp(d/(board.ps*0.6),0.1,1); const speed=380+power*900; s.vx=(dx/d)*speed; s.vy=(dy/d)*speed; game.moving=true; game.phase='moving'; game.pocketedThisTurn=[]; game.strikerPocketedThisTurn=false; game.shots++; SFX.strike(power); game.dragMode=null; game.aimPoint=null; } }
+});
+document.getElementById('splash').addEventListener('click',()=>{ initAudio(); if(state==='splash'){ state='menu'; showScreen('menu'); refreshMenu(); } });
+setTimeout(()=>{ if(state==='splash'){ state='menu'; showScreen('menu'); refreshMenu(); } },3800);
+function resize(){ DPR=save.settings.quality==='HIGH'?Math.min(window.devicePixelRatio||1,2):1; W=window.innerWidth; H=window.innerHeight; canvas.width=Math.round(W*DPR); canvas.height=Math.round(H*DPR); canvas.style.width=W+'px'; canvas.style.height=H+'px'; ctx.setTransform(DPR,0,0,DPR,0,0); if(board) setupBoard(); else { // first setup for menu
+  const topReserve=66,bottomReserve=64,availW=W-16,availH=H-topReserve-bottomReserve-16,bsize=Math.max(200,Math.min(availW,availH)),bx=(W-bsize)/2,by=topReserve+((H-topReserve-bottomReserve)-bsize)/2,border=bsize*0.055,px=bx+border,py=by+border,ps=bsize-border*2; board={x:bx,y:by,size:bsize,border,px,py,ps,cx:px+ps/2,cy:py+ps/2,coinR:ps*0.0225,strikerR:ps*0.029,pocketR:ps*0.042,pockets:[{x:px,y:py},{x:px+ps,y:py},{x:px+ps,y:py+ps},{x:px,y:py+ps}],baseLine:{bottom:{y:py+ps-ps*0.155,x1:px+ps*0.14,x2:px+ps*0.86},top:{y:py+ps*0.155,x1:px+ps*0.14,x2:px+ps*0.86}}}; renderBoardCache(); }
+}
+window.addEventListener('resize',()=>setTimeout(resize,100)); window.addEventListener('orientationchange',()=>setTimeout(resize,300));
+document.addEventListener('visibilitychange',()=>{ if(document.hidden && state==='playing') pauseGame(); });
+let lastTime=0;
+function loop(t){ if(!lastTime) lastTime=t; let dt=(t-lastTime)/1000; lastTime=t; dt=Math.min(dt,0.04); if(!document.hidden){ if(state==='playing' && !game.paused && game.moving) updatePhysics(dt); if(state==='playing'||state==='gameover') updateParticles(dt); if(state==='playing') updateHUD(); } render(); requestAnimationFrame(loop); }
+resize(); refreshMenu(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
