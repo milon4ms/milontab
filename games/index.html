@@ -1,181 +1,519 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>গেমস কালেকশন</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>মিলন ওয়েব ডিরেক্টরি</title>
+    <style>
+        :root {
+            --bg: #f4f7f6;
+            --card: #ffffff;
+            --text: #2d3436;
+            --primary: #0984e3;
+        }
+        [data-theme="dark"] {
+            --bg: #1e272e;
+            --card: #2f3542;
+            --text: #f1f2f6;
+        }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0; padding: 0;
+            display: flex; flex-direction: column; min-height: 100vh;
+        }
+        header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 15px; background: var(--card); border-bottom: 1px solid #ddd;
+            position: sticky; top: 0; z-index: 100;
+        }
+        .header-title { font-size: 16px; font-weight: bold; }
 
-    body {
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: #0b0f19;
-      color: #f8fafc;
-      padding: 20px 14px 40px;
-    }
+        .tabs {
+            display: flex; gap: 4px; padding: 5px; background: #dfe6e9; margin: 5px; border-radius: 8px;
+        }
+        .tab-btn {
+            flex: 1; padding: 8px; border: none; border-radius: 6px;
+            font-size: 12px; cursor: pointer; background: #f1f2f6; font-weight: bold;
+        }
+        .tab-btn.active { background: var(--primary); color: white; }
+        .add-link-btn { background: #27ae60 !important; color: white !important; flex: 0.5; }
 
-    .container {
-      max-width: 1120px;
-      margin: 0 auto;
-    }
+        .main-content { flex: 1; }
+        .content-section { display: none; padding: 10px; }
+        .content-section.active { display: block; }
 
-    header {
-      text-align: center;
-      margin-bottom: 22px;
-    }
+        .category {
+            background: var(--card); border-radius: 10px; padding: 10px; margin-bottom: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .cat-title {
+            font-size: 13px; font-weight: bold; margin-bottom: 10px;
+            border-left: 3px solid var(--primary); padding-left: 8px; color: var(--primary);
+        }
 
-    header h1 {
-      font-size: 24px;
-      font-weight: 800;
-      color: #fbbf24;
-      margin-bottom: 4px;
-    }
+        .link-grid {
+            display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; text-align: center;
+        }
+        .link-item {
+            text-decoration: none; color: var(--text); font-size: 9px;
+            display: flex; flex-direction: column; align-items: center;
+            cursor: pointer;
+        }
+        .icon-box {
+            width: 42px; height: 42px; background: #f8f9fa; border-radius: 10px;
+            display: flex; justify-content: center; align-items: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 4px;
+            overflow: hidden;
+        }
+        .icon-box img { width: 24px; height: 24px; object-fit: contain; }
 
-    header p {
-      font-size: 13px;
-      color: #94a3b8;
-    }
+        @media screen and (max-width: 480px) {
+            .link-grid { gap: 5px; }
+            .icon-box { width: 52px; height: 52px; border-radius: 12px; }
+            .icon-box img { width: 32px; height: 32px; }
+            .link-item { font-size: 10px; }
+            .category { padding: 8px; }
+        }
 
-    .game-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      grid-template-rows: repeat(6, auto);
-      gap: 12px;
-    }
+        .more-items {
+            display: none; grid-template-columns: repeat(5, 1fr); gap: 10px;
+            margin-top: 10px; padding-top: 10px; border-top: 1px dashed #ccc;
+        }
+        .more-items.show { display: grid; }
+        .more-btn-box { background: #ced4da; cursor: pointer; font-size: 16px; }
 
-    .game-card {
-      display: flex;
-      flex-direction: column;
-      text-decoration: none;
-      background: #131b2e;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 10px;
-      overflow: hidden;
-      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .game-card:hover {
-      transform: translateY(-3px);
-      border-color: #fbbf24;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
-    }
-
-    .thumb-wrap {
-      width: 100%;
-      height: 110px;
-      background: #1e293b;
-      overflow: hidden;
-    }
-
-    .thumb-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .game-info {
-      padding: 8px 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-
-    .game-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: #f1f5f9;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .play-tag {
-      font-size: 11px;
-      font-weight: 700;
-      color: #0b0f19;
-      background: #fbbf24;
-      padding: 2px 8px;
-      border-radius: 999px;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    @media (max-width: 900px) {
-      .game-grid {
-        grid-template-columns: repeat(3, 1fr);
-      }
-      .thumb-wrap {
-        height: 95px;
-      }
-    }
-
-    @media (max-width: 600px) {
-      .game-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 10px;
-      }
-      .thumb-wrap {
-        height: 85px;
-      }
-      .game-title {
-        font-size: 12px;
-      }
-    }
-  </style>
+        footer {
+            background: var(--card); color: var(--text); text-align: center;
+            padding: 15px; font-size: 12px; border-top: 1px solid #ddd; margin-top: 20px;
+        }
+        .delete-btn { font-size: 8px; color: #ff4757; margin-top: 2px; cursor: pointer; }
+    </style>
 </head>
-<body>
-  <div class="container">
-    <header>
-      <h1>🎮 গেমস কালেকশন</h1>
-      <p>সব গেম ও ছবি একই ফোল্ডারে — ছবি বা কার্ডে ক্লিক করে খেলুন</p>
-    </header>
+<body id="mainBody">
 
-    <main class="game-grid" id="gameGrid"></main>
-  </div>
+<header>
+    <span onclick="history.back()" style="cursor:pointer">❮</span>
+    <div class="header-title">মিলনের হোমপেজ 🏠</div>
+    <span onclick="toggleTheme()" style="cursor:pointer">🌓</span>
+</header>
 
-  <script>
-    const gamesList = [
-      { title: "Bagh Bondi", file: "BaghBondi.html", img: "BaghBondi.jpg" },
-      { title: "Bubble", file: "bubble.html", img: "bubblebash.jpg" },
-      { title: "Carrom", file: "Carrom.html", img: "Carrom.jpg" },
-      { title: "Chess", file: "chess.html", img: "chess.jpg" },
-      { title: "Dead House", file: "DeadHouse.html", img: "DeadHouse.jpg" },
-      { title: "Ludu", file: "Ludu.html", img: "Ludu.jpg" },
-      { title: "Ourbd Xonix", file: "OurbdXonix.html", img: "OurbdXonix.jpg" },
-      { title: "Racing Game", file: "RACING GAM.html", img: "RACING GAM.jpg" },
-      { title: "Snake", file: "Snake.html", img: "Snake.png" },
-      { title: "Snake 3", file: "snake3.html", img: "Snake.png" },
-      { title: "Space War", file: "SpaceWar.html", img: "SpaceWar.jpg" },
-      { title: "Superman vs Robot", file: "supermanvsRobot.html", img: "supermanvsRobot.jpg" },
-      { title: "Tetris Deluxe", file: "Tetris Deluxe.html", img: "Tetris Deluxe.jpg" }
+<div class="tabs">
+    <button class="tab-btn active" onclick="openTab(event, 'tab1')">হোম</button>
+    <button class="tab-btn" onclick="openTab(event, 'tab2')">পেশা</button>
+    <button class="tab-btn" onclick="openTab(event, 'tab3')">বিনোদন</button>
+    <button class="tab-btn add-link-btn" onclick="addNewLink()">+ লিংক</button>
+</div>
+
+<div class="main-content">
+    <div id="tab1" class="content-section active"></div>
+    <div id="tab2" class="content-section"></div>
+    <div id="tab3" class="content-section"></div>
+</div>
+
+<footer class="footer">
+        <a href="https://www.facebook.com/milon4ms" target="_blank">
+            © মো: আসাদুজ্জামান মিলন
+        </a>
+        
+        <span class="separator">||</span>
+        
+        <a href="tel:01722855738">ফোন</a>
+        
+        <span class="separator">||</span>
+        
+        <a href="mailto:milon4ms@yahoo.com">ইমেইল</a>
+        
+        <span class="separator">||</span>
+        
+        <a href="https://raw.githubusercontent.com/azmilon28/mytab/a4e58e663164718648d8ed0abbe09c7686f85c09/README.md" target="_blank">নিয়ম</a>
+        
+        <span class="separator">||</span>
+        
+        <a href="https://github.com/milon4ms/milontab/graphs/traffic" target="_blank">ভিজিটর</a>
+    </footer>
+
+
+<script>
+    let currentTab = 'tab1';
+
+    // ১. হোম ট্যাব (অপরিবর্তিত)
+    const newsLinks = [
+        { name: 'ইত্তেফাক', url: 'https://www.ittefaq.com.bd', img: 'https://www.ittefaq.com.bd/favicon.ico' },
+        { name: 'প্রথম আলো', url: 'https://www.prothomalo.com', img: 'https://www.prothomalo.com/favicon.ico' },
+        { name: 'যুগান্তর', url: 'https://www.jugantor.com', img: 'https://www.jugantor.com/favicon.ico' },
+        { name: 'ইনকিলাব', url: 'https://www.dailyinqilab.com', img: 'https://www.google.com/s2/favicons?domain=dailyinqilab.com' },
+        { name: 'মানবজমিন', url: 'https://www.mzamin.com', img: 'https://www.mzamin.com/favicon.ico' },
+        { name: 'আমার দেশ', url: 'https://www.dailyamardesh.com/', img: 'https://amardesh.com/favicon.ico' },
+        { name: 'বাংলা ট্রিবিউন', url: 'https://www.banglatribune.com', img: 'https://www.banglatribune.com/favicon.ico' },
+        { name: 'কুড়িগ্রাম নিউজ', url: 'https://news.google.com/search?q=kurigram', img: 'https://images.seeklogo.com/logo-png/44/1/zilla-parishad-kurigram-logo-png_seeklogo-449890.png' },
+       { name: 'আবহাওয়া', url: 'https://weather.com/bn-BD/weather/tenday/l/e8a85326f3aa1bf8a48d85204fb84a8fd2785a5aa9f987ccb5998a1a7e0cacba', img: 'https://www.google.com/s2/favicons?domain=weather.com' },
+        { name: 'সময় নিউজ', url: 'https://www.somoynews.tv', img: 'https://www.somoynews.tv/favicon.ico' },
+        { name: 'কালেরকন্ঠ', url: 'https://www.kalerkantho.com', img: 'https://www.kalerkantho.com/favicon.ico' },
+        { name: 'কালবেলা', url: 'https://www.kalbela.com', img: 'https://www.kalbela.com/favicon.ico' },
+        { name: 'বিডি নিউজ২৪', url: 'https://bangla.bdnews24.com', img: 'https://www.google.com/s2/favicons?domain=bangla.bdnews24.com' },
+        { name: 'বিবিসি বাংলা', url: 'https://www.bbc.com/bengali', img: 'https://www.bbc.com/favicon.ico' },
+        { name: 'পার্সটুডে', url: 'https://parstoday.ir/bn/news/latest_news', img: 'https://upload.wikimedia.org/wikipedia/bn/4/4d/%E0%A6%AA%E0%A6%BE%E0%A6%B0%E0%A7%8D%E0%A6%B8-%E0%A6%9F%E0%A7%81%E0%A6%A1%E0%A7%87.png' },
+        { name: 'timesofindia', url: 'https://timesofindia.indiatimes.com/', img: 'https://favicon.im/timesofindia.indiatimes.com?larger=true' },
+        { name: 'আনন্দবাজার', url: 'https://www.anandabazar.com/', img: 'https://www.anandabazar.com/assets/images/favicon.png' },
+        { name: 'ডন পাকিস্থান', url: 'https://www.dawn.com/', img: 'https://www.dawn.com/favicon.ico' },
+        { name: 'times', url: 'https://time.com/', img: 'https://time.com/favicon.ico' },
+        { name: 'আলজাজিরা', url: 'https://www.aljazeera.com/', img: 'https://www.aljazeera.com/favicon_aje.ico' },
+        { name: 'রয়টার্স', url: 'https://www.reuters.com/', img: 'https://www.reuters.com/favicon.ico' },
+    ];
+    const aiLinks = [
+        { name: 'জেমিনি', url: 'https://gemini.google.com', img: 'https://www.google.com/s2/favicons?domain=gemini.google.com' },
+        { name: 'চ্যাটজিপিটি', url: 'https://chatgpt.com', img: 'https://chatgpt.com/favicon.ico' },
+        { name: 'ডিপসিক', url: 'https://chat.deepseek.com/', img: 'https://www.deepseek.com/favicon.ico' },
+        { name: 'ইয়াহু', url: 'https://mail.yahoo.com', img: 'https://www.google.com/s2/favicons?domain=mail.yahoo.com' }, // এখানে ভুল ছিল, ঠিক করা হয়েছে
+        { name: 'হটমেইল', url: 'https://outlook.live.com/mail/', img: 'https://www.google.com/s2/favicons?domain=outlook.live.com' },
+        { name: 'ফেসবুক', url: 'https://www.facebook.com/', img: 'https://www.google.com/s2/favicons?domain=facebook.com' },
+        { name: 'ইউটিউব', url: 'https://www.youtube.com/', img: 'https://www.google.com/s2/favicons?domain=youtube.com' },
+        { name: 'এক্স', url: 'https://x.com/', img: 'https://www.google.com/s2/favicons?domain=x.com' },
+        { name: 'জিমেইল', url: 'https://mail.google.com/mail/', img: 'https://www.google.com/s2/favicons?domain=mail.google.com' },
+        { name: 'ফ্লো', url: 'https://labs.google/fx/tools/flow', img: 'https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://labs.google&size=16' },
+        { name: 'ক্লাউডি', url: 'https://claude.ai', img: 'https://www.google.com/s2/favicons?domain=claude.ai' },
+        { name: 'বিং ইমেজ', url: 'https://www.bing.com/images/create?FORM=GENILP', img: 'https://www.bing.com/favicon.ico' },
+        { name: 'ক্যানভা', url: 'https://www.canva.com', img: 'https://static.canva.com/static/images/favicon.ico' },
+        { name: 'ইমেজ এডিট পিক্সেলার', url: 'https://pixlr.com/editor/', img: 'https://www.google.com/s2/favicons?domain=pixlr.com' },
+        { name: 'অডিও AI', url: 'https://aistudio.google.com/generate-speech?model=gemini-2.5-pro-preview-tts', img: 'https://www.google.com/s2/favicons?domain=aistudio.google.com' },
+        { name: 'ইমেজ এডিট', url: 'https://www.photopea.com/', img: 'https://www.google.com/s2/favicons?domain=photopea.com' },
+        { name: 'ভিডিও এডিট', url: 'https://online-video-cutter.com/video-editor', img: 'https://123apps.com/favicon.ico' },
+        { name:  'গ্রোক', url: 'https://grok.com/', img: 'https://www.google.com/s2/favicons?domain=grok.com' },
     ];
 
-    const grid = document.getElementById("gameGrid");
 
-    gamesList.forEach((game, index) => {
-      const card = document.createElement("a");
-      card.className = "game-card";
-      card.href = game.file;
 
-      const num = String(index + 1).padStart(2, "0");
-      card.innerHTML = `
-        <div class="thumb-wrap">
-          <img src="${game.img}" alt="${game.title}" loading="lazy" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22150%22><rect width=%22300%22 height=%22150%22 fill=%22%231e293b%22/><text x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%2394a3b8%22 font-family=%22sans-serif%22 font-size=%2214%22>${encodeURIComponent(game.title)} (${num})</text></svg>'" />
+    const toolsLinks = [
+        { name: 'গুগল লেন্স', url: 'https://g.co/lenstranslate', img: 'https://www.google.com/s2/favicons?domain=lens.google.com' },
+        { name: 'Age Cal', url: 'https://www.calculator.net/age-calculator.html', img: 'https://www.calculator.net/favicon.ico' },
+        { name: 'জন্মনিবন্ধন', url: 'http://everify.bdris.gov.bd/', img: 'https://www.google.com/s2/favicons?domain=everify.bdris.gov.bd' },
+        { name: 'ইং টু বাংলা', url: 'https://translate.google.com/?hl=bn&sl=auto&tl=bn&op=translate', img: 'https://translate.google.com/favicon.ico' },
+        { name: 'ম্যাপ', url: 'https://www.google.com/maps/dir///@25.8098257,89.6128792,17z?entry=ttu&g_ep=EgoyMDI2MDQyNy4wIKXMDSoASAFQAw%3D%3D', img: 'https://www.google.com/s2/favicons?domain=maps.google.com' },
+        { name: 'ট্রিকস বিডি', url: 'https://trickbd.com/', img: 'https://trickbd.com/wp-content/uploads/2019/04/19/logo-200x200.png' },
+        { name: 'সামহয়ার ইন ব্লোগ', url: 'https://www.somewhereinblog.net/', img: 'https://www.google.com/s2/favicons?domain=www.somewhereinblog.net' },
+        { name: 'কোরা', url: 'https://bn.quora.com/', img: 'https://bn.quora.com/favicon.ico' },
+        { name: 'ইমেজ টু টেক্সট', url: 'https://www.imagetotext.info/', img: 'i.ico' },
+        { name: 'টেকজুম', url: 'https://techzoom.tv/telecom/', img: 'https://i0.wp.com/techzoom.tv/wp-content/uploads/2024/04/cropped-Asset-6-8.png?fit=32%2C32&ssl=1' },
+        { name: 'প্রাইজবন্ড যাচাই', url: 'https://prizebond.ird.gov.bd/', img: 'https://prizebond.ird.gov.bd/favicon.ico' },
+        { name: 'বাংলা টু ইং', url: 'https://translate.google.com/?sl=bn&tl=en&op=translate', img: 'https://translate.google.com/favicon.ico' },
+        { name: 'টিপিলিংক', url: 'http://192.168.0.1/', img: 'https://www.google.com/s2/favicons?domain=tp-link.com' },
+    ];
+
+    const shoppingLinks = [
+        { name: 'দারাজ', url: 'https://www.daraz.com.bd', img: 'https://www.google.com/s2/favicons?domain=www.daraz.com.bd' },
+        { name: 'ট্রেন টিকেট', url: 'https://eticket.railway.gov.bd', img: 'https://eticket.railway.gov.bd/favicon.ico' },
+        { name: 'মেডেক্স', url: 'https://medex.com.bd', img: 'https://medex.com.bd/favicon.ico' },
+        { name: 'পিকাবো', url: 'https://www.pickaboo.com', img: 'https://www.google.com/s2/favicons?domain=www.pickaboo.com' },
+        { name: 'বিক্রয় (কুড়িগ্রাম)', url: 'https://bikroy.com/bn/kurigram', img: 'https://bikroy.com/favicon.ico' },
+        { name: 'মোবাইল দোকান', url: 'https://www.mobiledokan.com', img: 'https://www.google.com/s2/favicons?domain=www.mobiledokan.com' },
+        { name: 'রায়ান কম্পিউটার', url: 'https://www.ryans.com/', img: 'https://www.google.com/s2/favicons?domain=ryans.com' },
+        { name: 'গেমস', url: 'https://www.crazygames.com/', img: 'https://www.google.com/s2/favicons?domain=crazygames.com' },
+        { name: 'বাইক হিসাব', url: 'https://www.facebook.com/groups/anote/posts/1744470315786435', img: 'https://www.google.com/s2/favicons?domain=facebook.com' },
+        { name: 'এনোটস', url: 'https://www.facebook.com/groups/anote/', img: 'https://www.google.com/s2/favicons?domain=facebook.com' },
+        { name: 'এমনোটস', url: 'https://www.facebook.com/groups/mnote/', img: 'https://www.google.com/s2/favicons?domain=facebook.com' },
+        { name: 'সেভস', url: 'https://www.facebook.com/saved/', img: 'https://www.google.com/s2/favicons?domain=facebook.com' },
+    ];
+
+    // ২. পেশা ট্যাব (অপরিবর্তিত)
+    const homeoLinks = [
+        { name: 'নির্ভীক হোমিও', url: 'http://nirvik.mooo.com/', img: 'faviconnirvik.ico' },
+        { name: 'হোমিও AI', url: 'https://homeoai.blogspot.com/2025/09/blog-post.html', img: 'h.ico' },
+        { name: 'ডঃ আসাদ', url: 'https://doctorashad.blogspot.com/', img: 'd.ico' },
+        { name: 'রোগ-মেডিকা', url: 'https://doctorashad.blogspot.com/2021/10/blog-post.html', img: 'r.ico' },
+        { name: 'মেটেরিয়া মেডিকা', url: 'https://www-homeoint-org.translate.goog/books/boericmm/index.htm?_x_tr_sch=http&_x_tr_sl=en&_x_tr_tl=bn&_x_tr_hl=en&_x_tr_pto=wapp', img: 'https://www.google.com/s2/favicons?domain=homeoint.org' },
+        { name: 'আওয়ার বিডি', url: 'https://newourbd.blogspot.com/p/bn.html', img: 'https://newourbd.blogspot.com/favicon.ico' },
+        { name: 'মিলন ব্লোগ', url: 'https://azmilon.blogspot.com', img: 'https://azmilon.blogspot.com/favicon.ico' },
+        { name: 'মিলন শপিফাই', url: 'https://azmilon.wordpress.com/2024/10/04/shopify-tutorials/', img: 'https://s1.wp.com/i/favicon.ico' },
+        { name: 'মিলন ব্লোগ পোষ্ট', url: 'https://www.blogger.com/blog/posts/9000347848086479111?hl=en&tab=jj', img: 'https://azmilon.blogspot.com/favicon.ico' },
+        { name: 'সিট ফাউন্ডেশন রেজাল্ট', url: 'https://sitfoundation.blogspot.com/p/blog-page.html', img: 's.ico' },
+        { name: 'এমএসআইটি', url: 'http://msitbd.blogspot.com/', img: 'https://msitbd.blogspot.com/favicon.ico' },
+        { name: 'এমএসআইটি স্টডেন্ট একাউন্ট', url: 'https://docs.google.com/spreadsheets/d/1PVWV_ByuSVzcdjRkQLHB0T6jJz9p_uGYdhGLXXAxYVs/pubhtml', img: 'm.ico' },
+        { name: 'নিয়োগ বিজ্ঞপ্তি', url: 'https://itlancerbd.com/%e0%a6%9a%e0%a6%b2%e0%a6%ae%e0%a6%be%e0%a6%a8-%e0%a6%b8%e0%a6%b0%e0%a6%95%e0%a6%be%e0%a6%b0%e0%a6%bf-%e0%a6%93-%e0%a6%ac%e0%a7%87%e0%a6%b8%e0%a6%b0%e0%a6%95%e0%a6%be%e0%a6%b0%e0%a6%bf-%e0%a6%9a/', img: 'n.ico' },
+        { name: 'ভর্তি বিজ্ঞপ্তি', url: 'https://itlancerbd.com/admission/', img: 'v.ico' },
+        { name: 'রেজাল্ট ওয়েব', url: 'https://allwebbd.com/education', img: 'r.ico' },
+        { name: 'পিডিএফ কাজ', url: 'https://allwebbd.com/education', img: 'p.ico' },
+    ];
+
+    const hostingLinks = [
+        { name: 'গুগল ড্রাইভ', url: 'https://drive.google.com', img: 'https://www.google.com/s2/favicons?domain=drive.google.com' },
+        { name: 'ওয়ান ড্রাইভ', url: 'https://onedrive.live.com', img: 'https://www.google.com/s2/favicons?domain=onedrive.live.com' },
+        { name: 'প্রম্পট', url: 'https://azmilon.blogspot.com/2026/04/blog-post.html', img: 'p.ico' },
+        { name: 'We transfer', url: 'https://wetransfer.com', img: 'https://www.google.com/s2/favicons?domain=wetransfer.com' },
+        { name: 'file.io', url: 'https://www.file.io', img: 'f.ico' },
+        { name: 'গিটহাব', url: 'https://github.com/milon4ms/neemoil', img: 'https://github.com/favicon.ico' },
+        { name: 'ফ্রিডোমেইন', url: 'https://freedns.afraid.org/subdomain', img: 'https://www.google.com/s2/favicons?domain=freedns.afraid.org' },
+        { name: 'infinityfree', url: 'https://www.infinityfree.com', img: 'https://www.google.com/s2/favicons?domain=infinityfree.com' },
+        { name: 'freehostia', url: 'https://www.freehostia.com', img: 'https://www.google.com/s2/favicons?domain=freehostia.com' },
+        { name: 'ifreehost.com', url: 'https://ifreehost.com', img: 'https://www.google.com/s2/favicons?domain=ifreehost.com' },
+        { name: 'AWARDSPACE', url: 'https://www.awardspace.com', img: 'https://www.awardspace.com/favicon.ico' }
+    ];
+
+    const businessLinks = [
+        { name: 'নির্ভীক বাজার-মু', url: 'https://nirvikbazar.mooo.com', img: 'https://nirvikbazar.mooo.com/favicon.ico' },
+        { name: 'নির্ভীক নিমতেল', url: 'https://neemoil.mooo.com/', img: 'https://neemoil.mooo.com/favicon.ico' },
+        { name: 'নির্ভীক বাজার old', url: 'https://nirvikbazar.kesug.com/', img: 'n.ico' },
+        { name:  'কুরিয়ার যুক করুন', url: 'https://steadfast.com.bd/user/add-parcel/regular', img: 'https://www.google.com/s2/favicons?domain=steadfast.com' },
+        { name:  'গ্রাহক যাচাই', url: 'https://elitemart.com.bd/fraud-check', img: 'https://www.google.com/s2/favicons?domain=fraudchecker.link' },
+    
+        { name: 'DropShipping', url: 'https://www.dropshipping.com.bd/', img: 'https://www.google.com/s2/favicons?domain=www.dropshipping.com.bd' },
+        { name: 'ShopBase BD', url: 'https://shopbasebd.com/', img: 'https://www.google.com/s2/favicons?domain=shopbasebd.com' },
+        { name: 'goodearnbd', url: 'https://goodearnbd.com/customer/reselling/index', img: 'https://www.google.com/s2/favicons?domain=goodearnbd.com' },
+        { name: 'ইভেন্ট ম্যানেজার', url: 'https://eventsmanager.facebook.com/events_manager2/list/dataset/3774300972716166/overview?business_id=681199151252789&nav_source#', img: 'https://facebook.com/favicon.ico' },
+        { name: 'এ্যড ম্যানেজার', url: 'https://adsmanager.facebook.com', img: 'https://facebook.com/favicon.ico' },
+    ];
+        const educationsLinks = [
+        { name: 'আইপিইআইএমএস', url: 'https://ipemis.dpe.gov.bd/', img: 'https://www.google.com/s2/favicons?domain=ipemis.dpe.gov.bd' },
+        { name: 'প্রাথমিক শিক্ষা অধিদপ্তর', url: 'http://dpe.gov.bd/', img: 'https://www.google.com/s2/favicons?domain=dpe.gov.bd' },
+        { name: 'শিক্ষক কল্যাণ ট্রাস্ট', url: 'https://twtms.dpe.gov.bd/', img: 'https://www.google.com/s2/favicons?domain=twtms.dpe.gov.bd' },
+        { name: 'গাইড বই ডাউনলোড', url: 'https://www.abswer.com/', img: 'https://www.google.com/s2/favicons?domain=abswer.com' },
+        { name: 'দৈনিক শিক্ষা', url: 'https://www.dainikshiksha.com/', img: 'https://www.google.com/s2/favicons?domain=dainikshiksha.com' },
+        { name: 'মুক্তপাঠ', url: 'https://muktopaath.gov.bd/', img: 'https://www.google.com/s2/favicons?domain=muktopaath.gov.bd' },
+        { name: 'মিনি এক্সেল', url: 'https://ethercalc.net/=3lrlblx2w3f1', img: 'https://www.google.com/s2/favicons?domain=dshe.gov.bd' },
+        { name: 'গুগুল ওয়ার্ড', url: 'https://docs.google.com/', img: 'https://www.google.com/s2/favicons?domain=docs.google.com/' },
+             { name: 'শিক্ষাক্রম ও পাঠ্যপুস্তক', url: 'https://nctb.gov.bd/', img: 'https://www.google.com/s2/favicons?domain=nctb.gov.bd' },
+             { name: 'NTRCA', url: 'https://ntrca.gov.bd/', img: 'https://www.google.com/s2/favicons?domain=goodearnbd.com' },
+             { name: 'রেজাল্টের ওয়েব', url: 'https://eboardresults.com/v2/home', img: 'https://www.google.com/s2/favicons?domain=eboardresults.com' },
+             { name: 'Teachers Portal', url: 'https://www.teachers.gov.bd/', img: 'https://www.google.com/s2/favicons?domain=teachers.gov.bd' },
+             { name: 'ডিজিটাল শিক্ষা', url: 'http://digitalcontent.ictd.gov.bd/index.php/tutorial/digitalcontent', img: 'https://www.google.com/s2/favicons?domain=digitalcontent.ictd.gov.bd' },
+    ];
+
+    // ৩. বিনোদন ট্যাব (আপনার নতুন নির্দেশনা অনুযায়ী)
+    const tvLinks = [
+        { name: 'JagoBD', url: 'https://www.jagobd.com/', img: 'https://www.jagobd.com/favicon.ico' },
+        { name: 'Toffee', url: 'https://toffeelive.com/en/live', img: 'https://www.google.com/s2/favicons?domain=toffeelive.com' },
+        { name: 'BTV', url: 'https://www.btvlive.gov.bd/channel/BTV', img: 'https://www.google.com/s2/favicons?domain=btvlive.gov.bd' },
+        { name: '172', url: 'http://172.172.172.172/', img: 'https://www.google.com/s2/favicons?domain=somoynews.tv' },
+        { name: 'All Indian', url: 'https://www.yupptv.com/livetv', img: 'https://www.google.com/s2/favicons?domain=yupptv.com' },
+        
+        { name: 'BDIPTV', url: 'http://tv.bdiptv.net/', img: 'https://www.google.com/s2/favicons?domain=geo.tv' },
+        { name: 'CTG IPTV', url: 'https://ctgiptv.com/', img: 'https://www.google.com/s2/favicons?domain=hum.tv' },
+        { name: 'IPTV IDN', url: 'http://iptvidn.com/', img: 'https://www.google.com/s2/favicons?domain=ptv.com.pk' },
+        { name: 'tvgarden', url: 'https://tvgarden.net/watch-live/', img: 'https://www.google.com/s2/favicons?domain=tvgarden.net' },
+       
+        { name: 'Al Jazeera', url: 'https://www.aljazeera.com/live', img: 'https://www.aljazeera.com/favicon.ico' },
+        { name: 'France 24', url: 'https://www.france24.com/en/live', img: 'https://www.france24.com/favicon.ico' },
+        { name: 'Sky News', url: 'https://news.sky.com/watch-live', img: 'https://news.sky.com/favicon.ico' },
+        { name: 'NHK World', url: 'https://www3.nhk.or.jp/nhkworld/en/live/', img: 'https://www3.nhk.or.jp/favicon.ico' },
+        { name: 'ABC News', url: 'https://abcnews.go.com/Live', img: 'https://abcnews.go.com/favicon.ico' },
+        { name: 'RT News', url: 'https://www.rt.com/on-air/', img: 'https://www.rt.com/favicon.ico' },
+        { name: 'CGTN', url: 'https://www.cgtn.com/live', img: 'https://www.cgtn.com/favicon.ico' },
+        { name: 'Euronews', url: 'https://www.euronews.com/live', img: 'https://www.euronews.com/favicon.ico' },
+        { name: 'TRT World', url: 'https://www.trtworld.com/live', img: 'https://www.trtworld.com/favicon.ico' },
+        
+    ];
+
+    const radioLinks = [
+        { name: 'Radio-BD', url: 'https://radio-bd.com/', img: 'https://radio-bd.com/favicon.ico' },
+        { name: 'Radio Garden', url: 'https://radio.garden/', img: 'https://www.google.com/s2/favicons?domain=radio.garden' },
+        { name: 'Dhaka FM', url: 'https://dhakafm904.com/', img: 'https://www.google.com/s2/favicons?domain=dhakafm904.com' },
+        { name: 'বেতার-ঢাকা', url: 'http://as1.digitalsynapsebd.com:8741/index.html?sid=1', img: 'https://play-lh.googleusercontent.com/6lLmheN9A9DwNlIGyQehZ5tirBdWRu1kWWfcjssgkNMJz3Iqb3KX7ri4Gjg7umnmheQ=w240-h480-rw' },
+        { name: 'বেতার-রংপুর', url: 'http://as1.digitalsynapsebd.com:8622/index.html?sid=1', img: 'https://play-lh.googleusercontent.com/6lLmheN9A9DwNlIGyQehZ5tirBdWRu1kWWfcjssgkNMJz3Iqb3KX7ri4Gjg7umnmheQ=w240-h480-rw' },
+        { name: 'BBC World', url: 'https://www.bbc.co.uk/sounds/play/live:bbc_world_service', img: 'https://www.bbc.co.uk/favicon.ico' },
+        { name: 'Radio Foorti', url: 'http://radiofoorti.fm/', img: 'https://www.google.com/s2/favicons?domain=radiofoorti.fm' },
+     { name: '92.7 Big FM', url: 'https://www.radioindia.in/927-big-fm', img: 'https://www.radioindia.in/favicon.ico' },
+{ name: 'Aaj Tak Radio', url: 'https://onlineradiofm.in/language/hindi', img: 'https://onlineradiofm.in/favicon.ico' },
+{ name: 'AIR FM Gold', url: 'https://www.radioindia.in/fm-gold-kolkata', img: 'https://www.radioindia.in/favicon.ico' },
+{ name: 'Radio Mirchi 98.3 Kolkata', url: 'https://radiobarfi.com/station/radio-mirchi-98-3-fm-kolkata/', img: 'https://radiobarfi.com/favicon.ico' },
+{ name: 'AIR FM Rainbow Kolkata', url: 'https://onlineradiofm.in/west-bengal/kolkata/fm-rainbow', img: 'https://onlineradiofm.in/favicon.ico' },
+{ name: 'FM Gold Kolkata 100.2', url: 'https://www.radioindia.in/fm-gold-kolkata', img: 'https://www.radioindia.in/favicon.ico' },
+{ name: 'AIR Kolkata Geetanjali', url: 'https://www.radioindialive.com/air-kolkata-geetanjali-live-all-india-radio', img: 'https://www.radioindialive.com/favicon.ico' },
+{ name: 'Hot FM 105 Pakistan', url: 'https://www.hotfm.com.pk/', img: 'https://www.google.com/s2/favicons?domain=hotfm.com.pk' },
+{ name: 'FM 101 Pakistan', url: 'https://onlineradiofm.in/stations/fm-101-islamabad', img: 'https://onlineradiofm.in/favicon.ico' },
+{ name: 'FM 101 News Pakistan', url: 'https://radio.gov.pk/live-streaming', img: 'https://www.google.com/s2/favicons?domain=radio.gov.pk' },
+{ name: 'ARY News Radio', url: 'https://mytuner-radio.com/radio/ary-news-503356/', img: 'https://mytuner-radio.com/favicon.ico' },
+{ name: 'iHeart Top Hits USA', url: 'https://www.iheart.com/live/country/US/', img: 'https://www.iheart.com/favicon.ico' },
+{ name: 'Hot 97 Style USA', url: 'https://www.fmradiofree.com/', img: 'https://www.fmradiofree.com/favicon.ico' },
+{ name: 'FOX News Radio USA', url: 'https://www.fmradiofree.com/', img: 'https://www.fmradiofree.com/favicon.ico' },
+{ name: 'NPR News USA', url: 'https://onlineradiobox.com/us/', img: 'https://onlineradiobox.com/favicon.ico' },
+{ name: 'Asia FM China Hits', url: 'https://onlineradiobox.com/cn/', img: 'https://onlineradiobox.com/favicon.ico' },
+{ name: 'Shanghai Dynamic FM', url: 'https://onlineradiobox.com/cn/', img: 'https://onlineradiobox.com/favicon.ico' },
+{ name: 'CGTN Radio China', url: 'https://radio.cgtn.com/', img: 'https://www.google.com/s2/favicons?domain=radio.cgtn.com' },
+{ name: 'China News Radio', url: 'https://onlineradiobox.com/cn/', img: 'https://onlineradiobox.com/favicon.ico' }
+        
+    ];
+
+    const downloadLinks = [
+        { name: 'CircleFTP', url: 'http://new.circleftp.net/', img: 'https://www.google.com/s2/favicons?domain=new.circleftp.net' },
+        { name: 'ShowtimeBD', url: 'http://www.showtimebd.com/', img: 'https://www.google.com/s2/favicons?domain=showtimebd.com' },
+        { name: 'CandyBD', url: 'http://candybd.net/', img: 'https://www.google.com/s2/favicons?domain=candybd.net' },
+        { name: 'FTP 103', url: 'http://103.58.73.6/', img: 'f.ico' },
+        { name: 'Internet Archive', url: 'https://archive.org/details/movies', img: 'https://archive.org/favicon.ico' },
+        { name: 'Youtube download', url: 'https://video.genyt.net/', img: 'https://www.google.com/s2/favicons?domain=genyt.net' },
+        { name: 'Video Download', url: 'https://en1.savefrom.net/17Bb/', img: 'https://www.google.com/s2/favicons?domain=savefrom.net' },
+        { name: 'বই ডাউনলোড', url: 'https://www.amarboi.com/', img: 'https://www.google.com/s2/favicons?domain=amarboi.com' },
+        { name: 'Apps Download', url: 'https://www.apk4fun.com/', img: 'https://www.google.com/s2/favicons?domain=apk4fun.com' },
+        { name: 'Plex Free', url: 'https://www.plex.tv/watch-free/', img: 'https://www.google.com/s2/favicons?domain=plex.tv' },
+{ name: 'Kanopy', url: 'https://www.kanopy.com/', img: 'https://www.google.com/s2/favicons?domain=kanopy.com' },
+{ name: 'Hoopla', url: 'https://www.hoopladigital.com/', img: 'https://www.google.com/s2/favicons?domain=hoopladigital.com' },
+{ name: 'Rakuten TV', url: 'https://www.rakuten.tv/en/channel/free', img: 'https://www.google.com/s2/favicons?domain=rakuten.tv' },
+{ name: 'Peacock Free', url: 'https://www.peacocktv.com/', img: 'https://www.google.com/s2/favicons?domain=peacocktv.com' },
+{ name: 'Filmzie', url: 'https://filmzie.com/', img: 'https://www.google.com/s2/favicons?domain=filmzie.com' },
+{ name: 'DistroTV', url: 'https://www.distro.tv/', img: 'https://www.google.com/s2/favicons?domain=distro.tv' },
+{ name: 'Xumo', url: 'https://www.xumo.tv/', img: 'https://www.google.com/s2/favicons?domain=xumo.tv' },
+{ name: 'MyFlixer', url: 'https://myflixer.to/', img: 'https://www.google.com/s2/favicons?domain=myflixer.to' },
+{ name: 'MovieStars', url: 'https://moviestars.to/', img: 'https://www.google.com/s2/favicons?domain=moviestars.to' },
+{ name: 'SolarMovie', url: 'https://solarmovie.pe/', img: 'https://www.google.com/s2/favicons?domain=solarmovie.pe' },
+{ name: 'FMovies', url: 'https://fmovies.to/', img: 'https://www.google.com/s2/favicons?domain=fmovies.to' },
+{ name: 'Goku.to', url: 'https://goku.to/', img: 'https://www.google.com/s2/favicons?domain=goku.to' },
+{ name: 'YesMovies', url: 'https://yesmovies.ag/', img: 'https://www.google.com/s2/favicons?domain=yesmovies.ag' },
+{ name: 'BDeBooks Bengali PDF', url: 'https://bdebooks.com/', img: 'https://www.google.com/s2/favicons?domain=bdebooks.com' },
+{ name: 'eBanglaLibrary Books', url: 'https://www.ebanglalibrary.com/', img: 'https://www.google.com/s2/favicons?domain=ebanglalibrary.com' },
+{ name: 'BanglaBook.org PDF', url: 'https://www.banglabook.org/', img: 'https://www.google.com/s2/favicons?domain=banglabook.org' },
+{ name: 'Rabindranath Bangla Books', url: 'https://rabindranath.in/', img: 'https://www.google.com/s2/favicons?domain=rabindranath.in' },
+{ name: 'Matrubharti Bengali Books', url: 'https://bengali.matrubharti.com/book/bengali', img: 'https://www.google.com/s2/favicons?domain=matrubharti.com' },
+{ name: 'Google Play Store', url: 'https://play.google.com/store/apps', img: 'https://www.google.com/s2/favicons?domain=play.google.com' },
+{ name: 'APKMirror Free Apps', url: 'https://www.apkmirror.com/', img: 'https://www.google.com/s2/favicons?domain=apkmirror.com' },
+{ name: 'F-Droid Open Source Apps', url: 'https://f-droid.org/', img: 'https://www.google.com/s2/favicons?domain=f-droid.org' },
+{ name: 'Uptodown Apps', url: 'https://en.uptodown.com/', img: 'https://www.google.com/s2/favicons?domain=uptodown.com' },
+{ name: 'Aptoide Free Apps', url: 'https://en.aptoide.com/', img: 'https://www.google.com/s2/favicons?domain=aptoide.com' },
+{ name: 'World-Newspapers.com', url: 'https://www.world-newspapers.com/', img: 'https://www.google.com/s2/favicons?domain=world-newspapers.com' },
+{ name: 'OnlineNewspapers.com', url: 'https://onlinenewspapers.com/', img: 'https://www.google.com/s2/favicons?domain=onlinenewspapers.com' },
+{ name: 'PressReader Free Papers', url: 'https://www.pressreader.com/newspapers?free=true', img: 'https://www.google.com/s2/favicons?domain=pressreader.com' },
+{ name: 'The Guardian Newspaper', url: 'https://www.theguardian.com/', img: 'https://www.google.com/s2/favicons?domain=theguardian.com' },
+{ name: 'BBC News', url: 'https://www.bbc.com/news', img: 'https://www.google.com/s2/favicons?domain=bbc.com' },
+{ name: 'YT1s YouTube Downloader', url: 'https://yt1s.com/', img: 'https://www.google.com/s2/favicons?domain=yt1s.com' },
+{ name: 'Y2Mate YouTube Downloader', url: 'https://www.y2mate.com/', img: 'https://www.google.com/s2/favicons?domain=y2mate.com' },
+{ name: 'SaveFrom.net YouTube', url: 'https://en.savefrom.net/', img: 'https://www.google.com/s2/favicons?domain=savefrom.net' },
+{ name: '4K Video Downloader', url: 'https://www.4kdownload.com/products/videodownloader', img: 'https://www.google.com/s2/favicons?domain=4kdownload.com' },
+{ name: 'YTDown YouTube Downloader', url: 'https://app.ytdown.to/', img: 'https://www.google.com/s2/favicons?domain=ytdown.to' }
+    ];
+
+   
+
+    const otherEntLinks = [
+        { name: 'Wikipedia', url: 'https://www.wikipedia.org/', img: 'https://www.wikipedia.org/favicon.ico' },
+        { name: 'TED Talks', url: 'https://www.ted.com/talks', img: 'https://www.ted.com/favicon.ico' },
+        { name: 'Duolingo', url: 'https://www.duolingo.com/', img: 'https://www.google.com/s2/favicons?domain=duolingo.com' },
+        { name: 'Coursera', url: 'https://www.coursera.org/', img: 'https://www.coursera.org/favicon.ico' },
+          ];
+
+    function createCategoryHTML(catName, catIndex, links = null) {
+        let html = `<div class="category">
+            <div class="cat-title">${catName}</div>
+            <div class="link-grid">`;
+        
+        let displayLinks = links || [];
+        let limit = 9;
+
+        for(let i=0; i<Math.min(limit, displayLinks.length); i++) {
+            let item = displayLinks[i];
+            html += `<a href="${item.url}" class="link-item" target="_blank">
+                <div class="icon-box">${(item.img && item.img.length > 0) ? `<img src="${item.img}">` : '🔗'}</div>
+                <span>${item.name}</span>
+            </a>`;
+        }
+
+        html += `<div class="link-item" onclick="toggleMore('more-${catIndex}')">
+                <div class="icon-box more-btn-box">📂</div>
+                <span>More</span>
+            </div>
         </div>
-        <div class="game-info">
-          <span class="game-title">${game.title}</span>
-          <span class="play-tag">খেলুন ▶</span>
-        </div>
-      `;
+        <div id="more-${catIndex}" class="more-items">`;
+        
+        if (displayLinks.length > limit) {
+            for(let i=limit; i < displayLinks.length; i++) {
+                let item = displayLinks[i];
+                html += `<a href="${item.url}" class="link-item" target="_blank">
+                    <div class="icon-box">${(item.img && item.img.length > 1) ? `<img src="${item.img}">` : '🔗'}</div>
+                    <span>${item.name}</span>
+                </a>`;
+            }
+        }
+        
+        html += `</div></div>`;
+        return html;
+    }
 
-      grid.appendChild(card);
-    });
-  </script>
+    function init() {
+        // ট্যাব ১
+        let tab1 = document.getElementById('tab1');
+        let c1 = createCategoryHTML(`সংবাদপত্র`, `t1-news`, newsLinks);
+        c1 += createCategoryHTML(`এআই ও সামাজিক`, `t1-ai`, aiLinks);
+        c1 += createCategoryHTML(`টুলস ও ম্যাগাজিন`, `t1-tools`, toolsLinks);
+        c1 += createCategoryHTML(`কেনাকাটা ও অন্যান্য`, `t1-shopping`, shoppingLinks);
+        c1 += `<div class="category"><div class="cat-title">নিজস্ব সংগ্রহ</div><div class="link-grid" id="personal-tab1"></div></div>`;
+        tab1.innerHTML = c1;
+
+        // ট্যাব ২
+        let tab2 = document.getElementById('tab2');
+        let c2 = createCategoryHTML(`হোমিওপ্যাথি`, `t2-homeo`, homeoLinks);
+        c2 += createCategoryHTML(`হোস্টিং`, `t2-host`, hostingLinks);
+        c2 += createCategoryHTML(`বিজনেস`, `t2-biz`, businessLinks);
+        c2 += createCategoryHTML(`শিক্ষাবিষয়ক`, `t2-edu`, educationsLinks);
+        c2 += `<div class="category"><div class="cat-title">নিজস্ব সংগ্রহ</div><div class="link-grid" id="personal-tab2"></div></div>`;
+        tab2.innerHTML = c2;
+
+        // ট্যাব ৩ (বিনোদন - নতুন সাজানো)
+        let tab3 = document.getElementById('tab3');
+        let c3 = createCategoryHTML(`টিভি (লাইভ)`, `t3-tv`, tvLinks);
+        c3 += createCategoryHTML(`রেডিও (লাইভ)`, `t3-radio`, radioLinks);
+        c3 += createCategoryHTML(`ডাউনলোড`, `t3-movies`, downloadLinks);
+        c3 += createCategoryHTML(`অন্যান্য`, `t3-other`, otherEntLinks);
+        c3 += `<div class="category"><div class="cat-title">নিজস্ব সংগ্রহ</div><div class="link-grid" id="personal-tab3"></div></div>`;
+        tab3.innerHTML = c3;
+
+        loadPersonalLinks();
+    }
+
+    function openTab(evt, tabName) {
+        currentTab = tabName;
+        document.querySelectorAll(".content-section").forEach(s => s.style.display = "none");
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.getElementById(tabName).style.display = "block";
+        evt.currentTarget.classList.add("active");
+    }
+
+    function toggleMore(id) {
+        document.getElementById(id).classList.toggle("show");
+    }
+
+    function addNewLink() {
+        let name = prompt("লিংকের নাম:");
+        let url = prompt("URL (http:// সহ):");
+        if(name && url) {
+            let links = JSON.parse(localStorage.getItem(currentTab) || "[]");
+            links.push({name, url});
+            localStorage.setItem(currentTab, JSON.stringify(links));
+            loadPersonalLinks();
+        }
+    }
+
+    function loadPersonalLinks() {
+        ['tab1', 'tab2', 'tab3'].forEach(tabId => {
+            let grid = document.getElementById(`personal-${tabId}`);
+            if(!grid) return;
+            let links = JSON.parse(localStorage.getItem(tabId) || "[]");
+            grid.innerHTML = links.map((link, index) => `
+                <div class="link-item">
+                    <a href="${link.url}" target="_blank" style="text-decoration:none; color:inherit;">
+                        <div class="icon-box">🔗</div>
+                        <span>${link.name}</span>
+                    </a>
+                    <span class="delete-btn" onclick="deleteLink('${tabId}', ${index})">মুছে ফেলুন</span>
+                </div>
+            `).join('');
+        });
+    }
+
+    function deleteLink(tabId, index) {
+        if(confirm("আপনি কি এই লিংকটি মুছে ফেলতে চান?")) {
+            let links = JSON.parse(localStorage.getItem(tabId));
+            links.splice(index, 1);
+            localStorage.setItem(tabId, JSON.stringify(links));
+            loadPersonalLinks();
+        }
+    }
+
+    function toggleTheme() {
+        document.body.setAttribute('data-theme', 
+            document.body.getAttribute('data-theme') === 'dark' ? '' : 'dark'
+        );
+    }
+
+    init();
+</script>
+
 </body>
 </html>
