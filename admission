@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ভর্তিযোগ্য শ্রেণি নির্ণায়ক — সরকারি প্রাথমিক বিদ্যালয়</title>
+  <style>
+    :root {
+      --primary: #0d5c3a;
+      --primary-dark: #094229;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --ok-bg: #e8f5e9;
+      --err-bg: #fee2e2;
+      --err-text: #991b1b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Noto Sans Bengali", "Hind Siliguri", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card);
+      border-radius: 14px;
+      padding: 26px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+      border: 1px solid #e2e8f0;
+    }
+
+    h1 {
+      font-size: 21px;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .grid-3 .field {
+      margin-bottom: 0;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    select, button {
+      width: 100%;
+      padding: 11px 12px;
+      font-size: 15px;
+      border-radius: 8px;
+      font-family: inherit;
+    }
+
+    select {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    select:focus {
+      outline: 2px solid rgba(13, 92, 58, 0.25);
+      border-color: var(--primary);
+    }
+
+    button {
+      border: 0;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s ease;
+      margin-top: 4px;
+    }
+
+    button:hover {
+      background: var(--primary-dark);
+    }
+
+    .result {
+      margin-top: 18px;
+      padding: 15px;
+      border-radius: 10px;
+      background: var(--ok-bg);
+      border-left: 5px solid var(--primary);
+      line-height: 1.65;
+      font-size: 15px;
+    }
+
+    .result.error {
+      background: var(--err-bg);
+      border-left-color: var(--err-text);
+      color: var(--err-text);
+    }
+
+    .badge {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .schedule {
+      margin-top: 14px;
+      border-top: 1px dashed #cbd5e1;
+      padding-top: 12px;
+      font-size: 13.5px;
+    }
+
+    .schedule table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 6px;
+    }
+
+    .schedule th, .schedule td {
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .schedule th {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>ভর্তিযোগ্য শ্রেণি নির্ণায়ক</h1>
+    <p class="subtitle">
+      বাংলাদেশের সরকারি প্রাথমিক বিদ্যালয়ের নিয়ম অনুযায়ী (১ জানুয়ারি ভিত্তিক বয়স) জন্মতারিখ ও শিক্ষাবর্ষ নির্বাচন করুন।
+    </p>
+
+    <div class="grid-3">
+      <div class="field">
+        <label for="day">তারিখ</label>
+        <select id="day"></select>
+      </div>
+      <div class="field">
+        <label for="month">মাস</label>
+        <select id="month">
+          <option value="0">জানুয়ারি</option>
+          <option value="1">ফেব্রুয়ারি</option>
+          <option value="2">মার্চ</option>
+          <option value="3">এপ্রিল</option>
+          <option value="4">মে</option>
+          <option value="5">জুন</option>
+          <option value="6">জুলাই</option>
+          <option value="7">আগস্ট</option>
+          <option value="8">সেপ্টেম্বর</option>
+          <option value="9">অক্টোবর</option>
+          <option value="10">নভেম্বর</option>
+          <option value="11">ডিসেম্বর</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="year">সাল</label>
+        <select id="year"></select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="admissionYear">ভর্তির শিক্ষাবর্ষ (১ জানুয়ারি)</label>
+      <select id="admissionYear"></select>
+    </div>
+
+    <button id="checkBtn" type="button">শ্রেণি যাচাই করুন</button>
+
+    <section id="result" class="result hidden" aria-live="polite"></section>
+  </main>
+
+  <script>
+    const dayEl = document.getElementById("day");
+    const monthEl = document.getElementById("month");
+    const yearEl = document.getElementById("year");
+    const admYearEl = document.getElementById("admissionYear");
+    const checkBtn = document.getElementById("checkBtn");
+    const resultEl = document.getElementById("result");
+
+    const bnDigits = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
+    const toBn = (num) => String(num).replace(/\d/g, (d) => bnDigits[d]);
+
+    const nowYear = new Date().getFullYear();
+
+    // দিন ১-৩১
+    for (let d = 1; d <= 31; d++) {
+      dayEl.add(new Option(toBn(d), d));
+    }
+
+    // জন্মসাল (বর্তমান সাল থেকে ১৮ বছর পেছন পর্যন্ত)
+    for (let y = nowYear; y >= nowYear - 18; y--) {
+      yearEl.add(new Option(toBn(y), y));
+    }
+    yearEl.value = nowYear - 5;
+
+    // শিক্ষাবর্ষ (বর্তমান সাল থেকে সামনের ৮ বছর)
+    for (let y = nowYear; y <= nowYear + 8; y++) {
+      admYearEl.add(new Option(`${toBn(y)} শিক্ষাবর্ষ`, y)); } admYearEl.value = nowYear + 1;  function ageOnJan1(birthDay, birthMonth, birthYear, targetYear) { let age = targetYear - birthYear; // ১ জানুয়ারি পূর্ণ বছর গণনা; ২ জানুয়ারি বা পরের জন্ম হলে ১ বছর কম if (birthMonth > 0 \vert{}\vert{} (birthMonth === 0 && birthDay > 1)) { age -= 1; } return age; }  function classByAge(age) { if (age < 4) return null; if (age === 4) return "প্রাক-প্রাথমিক (৪+)"; if (age === 5) return "প্রাক-প্রাথমিক (৫+)"; if (age === 6) return "প্রথম শ্রেণি"; if (age === 7) return "দ্বিতীয় শ্রেণি"; if (age === 8) return "তৃতীয় শ্রেণি"; if (age === 9) return "চতুর্থ শ্রেণি"; if (age === 10) return "পঞ্চম শ্রেণি"; return "প্রাথমিক স্তর অতিক্রম করেছে (ষষ্ঠ বা তদূর্ধ্ব)"; }  function renderResult() { const d = Number(dayEl.value); const m = Number(monthEl.value); const y = Number(yearEl.value); const admYear = Number(admYearEl.value);  resultEl.classList.remove("hidden", "error");  // ক্যালেন্ডার বৈধতা যাচাই (যেমন ৩০ ফেব্রুয়ারি ধরবে) const checkDate = new Date(y, m, d); if (checkDate.getFullYear() !== y \vert{}\vert{} checkDate.getMonth() !== m \vert{}\vert{} checkDate.getDate() !== d) { resultEl.classList.add("error"); resultEl.innerHTML = "নির্বাচিত জন্মতারিখটি সঠিক নয় (যেমন ৩০ ফেব্রুয়ারি)। অনুগ্রহ করে সঠিক তারিখ দিন।"; return; }  const age = ageOnJan1(d, m, y, admYear); const eligibleClass = classByAge(age);  // পরবর্তী ৬ শিক্ষাবর্ষের সম্ভাব্য শ্রেণি তালিকা const rows = []; for (let yr = admYear; yr <= admYear + 5; yr++) { const a = ageOnJan1(d, m, y, yr); const c = classByAge(a) \vert{}\vert{} "ভর্তির বয়স হয়নি"; rows.push(`<tr><td>${toBn(yr)}</td><td>${toBn(Math.max(a, 0))} বছর</td><td>${c}</td></tr>`);
+      }
+
+      if (!eligibleClass) {
+        const firstEligibleYear = (m === 0 && d === 1) ? y + 4 : y + 5;
+        resultEl.innerHTML = `
+          <strong>${toBn(admYear)}</strong> সালের ১ জানুয়ারি শিশুর বয়স <strong>${toBn(Math.max(age, 0))}</strong> বছর (ন্যূনতম ৪ বছর পূর্ণ হয়নি)।<br>
+          <span class="badge">${toBn(firstEligibleYear)} সালে প্রাক-প্রাথমিক (৪+) ভর্তিযোগ্য</span>
+          <div class="schedule">
+            <strong>পরবর্তী শিক্ষাবর্ষগুলোর হিসাব:</strong>
+            <table>
+              <thead><tr><th>সাল</th><th>বয়স (১ জানুয়ারি)</th><th>শ্রেণি</th></tr></thead>
+              <tbody>${rows.join("")}</tbody>
+            </table>
+          </div>
+        `;
+        return;
+      }
+
+      resultEl.innerHTML = `
+        <strong>${toBn(admYear)}</strong> সালের ১ জানুয়ারি শিশুর বয়স <strong>${toBn(age)}</strong> বছর।<br>
+        <span class="badge">ভর্তিযোগ্য শ্রেণি: ${eligibleClass}</span>
+        <div class="schedule">
+          <strong>পরবর্তী শিক্ষাবর্ষগুলোর হিসাব:</strong>
+          <table>
+            <thead><tr><th>সাল</th><th>ব
